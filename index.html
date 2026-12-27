@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX, KotaX Core, KTXC, GhostRider, Dash Core, Masternode, CPU Mining, Cryptocurrency">
+    <meta name="description" content="KotaX Core (KTXC) — GhostRider PoW & DIP3 Masternode cryptocurrency built on Dash Core v24.0.7.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>KotaX Core (KTXC) — GhostRider PoW &amp; Masternode Blockchain</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --shadow-glow: 0 0 28px rgba(79, 179, 200, 0.16);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 10% -6%, rgba(34, 211, 238, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 90% 2%, rgba(167, 139, 250, 0.12), transparent 58%),
+                radial-gradient(700px 360px at 50% 100%, rgba(251, 191, 36, 0.06), transparent 60%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease, opacity 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        /* Language toggle */
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.08);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main Container */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1140px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        /* Hero */
+        .hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 40px 38px;
+            box-shadow: var(--shadow-card);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 36px;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -120px;
+            right: -120px;
+            width: 340px;
+            height: 340px;
+            background: radial-gradient(circle, rgba(79, 179, 200, 0.14), transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-copy { flex: 1 1 420px; position: relative; z-index: 1; }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 16px;
+        }
+
+        .hero h1 {
+            margin: 0 0 14px;
+            font-size: clamp(2rem, 4vw, 2.85rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            color: var(--text-bright);
+        }
+
+        .hero h1 span {
+            color: var(--accent-cyan);
+        }
+
+        .hero-desc {
+            margin: 0 0 24px;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.72;
+            max-width: 600px;
+        }
+
+        .cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            border: 1px solid var(--border-strong);
+            transition: all 0.18s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2d8ca3, #4fb3c8);
+            border-color: rgba(79, 179, 200, 0.55);
+            color: #061019 !important;
+            box-shadow: 0 0 20px rgba(79, 179, 200, 0.22);
+        }
+
+        .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+        .btn-secondary {
+            background: rgba(12, 18, 34, 0.85);
+            color: var(--text-bright) !important;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+            transform: translateY(-1px);
+        }
+
+        .hero-visual {
+            flex: 0 0 auto;
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .hero-logo {
+            width: 168px;
+            height: 168px;
+            object-fit: contain;
+            border-radius: 26px;
+            background: rgba(9, 14, 26, 0.72);
+            border: 1px solid rgba(79, 179, 200, 0.34);
+            padding: 14px;
+            box-shadow: 0 0 42px rgba(79, 179, 200, 0.2);
+        }
+
+        .hero-badge-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .pill.cyan { color: var(--accent-cyan); background: var(--accent-cyan-soft); border-color: rgba(79, 179, 200, 0.3); }
+        .pill.gold { color: var(--accent-gold); background: var(--accent-gold-soft); border-color: rgba(207, 163, 85, 0.32); }
+        .pill.emerald { color: var(--accent-emerald); background: var(--accent-emerald-soft); border-color: rgba(78, 168, 133, 0.32); }
+
+        /* Sections */
+        section { margin-bottom: 36px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        /* Feature grid */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            box-shadow: var(--shadow-card);
+            backdrop-filter: blur(8px);
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .card:hover { border-color: var(--border-strong); }
+
+        .feature-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            margin-bottom: 14px;
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.28);
+        }
+
+        .feature-icon.gold { background: var(--accent-gold-soft); color: var(--accent-gold); border-color: rgba(207, 163, 85, 0.3); }
+        .feature-icon.emerald { background: var(--accent-emerald-soft); color: var(--accent-emerald); border-color: rgba(78, 168, 133, 0.3); }
+
+        .card h3 {
+            margin: 0 0 8px;
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.65;
+            color: var(--text-secondary);
+        }
+
+        /* Spec tiles */
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .spec-tile {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+        }
+
+        .spec-label {
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .spec-val {
+            font-family: var(--font-mono);
+            font-size: 1.02rem;
+            font-weight: 600;
+            color: var(--text-bright);
+        }
+
+        .spec-sub {
+            margin-top: 4px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        /* Tables */
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 11px 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        tbody tr:hover td { background: rgba(79, 179, 200, 0.06); }
+        .num { font-family: var(--font-mono); text-align: right; }
+        th.num { text-align: right; }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+
+        /* Split row */
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 18px;
+        }
+
+        .code-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin: 12px 0;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.76rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        .link-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 14px;
+        }
+
+        .link-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            color: inherit;
+            transition: all 0.2s ease;
+        }
+
+        .link-card:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-card), var(--shadow-glow);
+            color: inherit;
+        }
+
+        .link-card-title { font-weight: 700; color: var(--text-bright); font-size: 0.95rem; }
+        .link-card-sub { font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px; }
+
+        /* Footer */
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.8rem; }
+
+        @media (max-width: 680px) {
+            .hero { padding: 26px 22px; }
+            .hero-logo { width: 126px; height: 126px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="#">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="#specs"><span class="lang-ja">仕様</span><span class="lang-en">Specs</span></a></li>
+                    <li><a href="#rewards"><span class="lang-ja">報酬</span><span class="lang-en">Rewards</span></a></li>
+                    <li><a href="#masternodes"><span class="lang-ja">マスターノード</span><span class="lang-en">Masternodes</span></a></li>
+                    <li><a href="#mining"><span class="lang-ja">マイニング</span><span class="lang-en">Mining</span></a></li>
+                    <li><a href="#links"><span class="lang-ja">リンク</span><span class="lang-en">Links</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="hero">
+            <div class="hero-copy">
+                <div class="kicker"><i class="fa fa-diamond"></i> Dash Core v24.0.7 Base &middot; GhostRider PoW</div>
+                <h1>KotaX Core <span>(KTXC)</span></h1>
+                <p class="hero-desc lang-ja">
+                    CPU フレンドリーな <strong>GhostRider PoW</strong> と、堅牢な <strong>Dash Core v24 DIP3 マスターノード</strong> を組み合わせたオープンソース暗号通貨。<br>
+                    小規模ネットワークでも止まりにくい 30 分難易度救済ルール、Dev Fee 0% の専用マイナー、シンプルで透明な年次減額・報酬設計を採用しています。
+                </p>
+                <p class="hero-desc lang-en">
+                    An open-source cryptocurrency combining CPU-friendly <strong>GhostRider PoW</strong> with robust <strong>Dash Core v24 DIP3 Masternodes</strong>.<br>
+                    Features a 30-minute difficulty rescue rule for resilient block production, a 0% dev-fee official miner, and a clean, transparent annual emission schedule.
+                </p>
+                <div class="cta-row">
+                    <a class="btn btn-primary" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-bolt"></i>
+                        <span class="lang-ja">マイニングプール</span><span class="lang-en">Mining Pool</span>
+                    </a>
+                    <a class="btn btn-secondary" href="http://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-cubes"></i>
+                        <span class="lang-ja">エクスプローラー</span><span class="lang-en">Block Explorer</span>
+                    </a>
+                    <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-miner" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-github"></i>
+                        <span>kotax-miner</span>
+                    </a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <img class="hero-logo" src="./kotax-logo.png" alt="KotaX Core Logo">
+                <div class="hero-badge-row">
+                    <span class="pill cyan">KTXC</span>
+                    <span class="pill gold">GhostRider</span>
+                    <span class="pill emerald">Dev Fee 0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Highlights -->
+        <section>
+            <div class="feature-grid">
+                <div class="card">
+                    <div class="feature-icon"><i class="fa fa-microchip"></i></div>
+                    <h3><span class="lang-ja">CPU 向け GhostRider PoW</span><span class="lang-en">CPU-Friendly GhostRider PoW</span></h3>
+                    <p class="lang-ja">Raptoreum の MIT リファレンス実装を採用。専用マイナー <code>kotax-miner</code> は隠れた Dev Fee を完全除去した 0% 手数料版です。</p>
+                    <p class="lang-en">Built on the Raptoreum MIT reference implementation. The official <code>kotax-miner</code> ships with 0% dev fee and no hidden wallet redirects.</p>
+                </div>
+                <div class="card">
+                    <div class="feature-icon gold"><i class="fa fa-shield"></i></div>
+                    <h3><span class="lang-ja">30 分難易度救済（DGW v3）</span><span class="lang-en">30-Min Difficulty Rescue</span></h3>
+                    <p class="lang-ja">通常時は Dark Gravity Wave v3（24 ブロック）で調整。ハッシュ急落等で 30 分経過するごとに難易度を 4 倍ずつ緩和し、チェーン停止を防ぎます。</p>
+                    <p class="lang-en">Uses Dark Gravity Wave v3 (24 blocks). If no block arrives for 30 minutes, difficulty eases 4&times; per 30-min step down to <code>powLimit</code>.</p>
+                </div>
+                <div class="card">
+                    <div class="feature-icon emerald"><i class="fa fa-server"></i></div>
+                    <h3><span class="lang-ja">クリーンな DIP3 マスターノード</span><span class="lang-en">Clean DIP3 Masternodes</span></h3>
+                    <p class="lang-ja">ガバナンス／スーパーブロックおよび Platform 37.5% バーンを無効化し、マイナーとマスターノードへ分かりやすく全額配分します。</p>
+                    <p class="lang-en">Governance superblocks and Platform 37.5% burns are disabled, keeping 100% of every block reward shared cleanly between miners and masternodes.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Specifications -->
+        <section id="specs">
+            <h2 class="section-head"><i class="fa fa-sliders"></i><span class="lang-ja">コイン仕様</span><span class="lang-en">Specifications</span></h2>
+            <div class="spec-grid">
+                <div class="spec-tile">
+                    <div class="spec-label">Coin Name / Ticker</div>
+                    <div class="spec-val">KotaX Core (KTXC)</div>
+                    <div class="spec-sub lang-ja">ベース: Dash Core v24.0.7</div>
+                    <div class="spec-sub lang-en">Base: Dash Core v24.0.7</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">PoW Algorithm</div>
+                    <div class="spec-val">GhostRider</div>
+                    <div class="spec-sub lang-ja">CPU 最適化（AVX2 / VAES 対応）</div>
+                    <div class="spec-sub lang-en">CPU-oriented (AVX2 / VAES)</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">Block Time</div>
+                    <div class="spec-val">180 sec (3 min)</div>
+                    <div class="spec-sub">DGW v3 + 30m Rescue</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">Max Supply</div>
+                    <div class="spec-val">100,000,000 KTXC</div>
+                    <div class="spec-sub lang-ja">理論総発行量: 約 70,080,000 KTXC</div>
+                    <div class="spec-sub lang-en">Theoretical emission: ~70.08M KTXC</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">Initial Reward</div>
+                    <div class="spec-val">100 KTXC</div>
+                    <div class="spec-sub lang-ja">毎年 -25% 減額（175,200 ブロック周期）</div>
+                    <div class="spec-sub lang-en">-25% annually (175,200 blocks)</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">MN Collateral</div>
+                    <div class="spec-val">10,000 / 40,000</div>
+                    <div class="spec-sub">Regular (1x) / Evo (4x) KTXC</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">Mainnet Ports</div>
+                    <div class="spec-val">34567 / 34568</div>
+                    <div class="spec-sub">P2P: 34567 &middot; RPC: 34568</div>
+                </div>
+                <div class="spec-tile">
+                    <div class="spec-label">Address Prefix</div>
+                    <div class="spec-val">K... (45)</div>
+                    <div class="spec-sub">Script: L (48) &middot; BIP44: 5</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rewards -->
+        <section id="rewards">
+            <h2 class="section-head"><i class="fa fa-pie-chart"></i><span class="lang-ja">発行・報酬スケジュール</span><span class="lang-en">Emission &amp; Reward Schedule</span></h2>
+            <div class="table-card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">期間</span><span class="lang-en">Period</span></th>
+                                <th><span class="lang-ja">ブロック高</span><span class="lang-en">Block Height</span></th>
+                                <th class="num"><span class="lang-ja">ブロック報酬</span><span class="lang-en">Reward</span></th>
+                                <th class="num"><span class="lang-ja">マイナー比率</span><span class="lang-en">Miner %</span></th>
+                                <th class="num"><span class="lang-ja">マイナー報酬</span><span class="lang-en">Miner (KTXC)</span></th>
+                                <th class="num"><span class="lang-ja">MN 比率</span><span class="lang-en">MN %</span></th>
+                                <th class="num"><span class="lang-ja">MN 報酬</span><span class="lang-en">MN (KTXC)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="lang-ja">初動期間</span><span class="lang-en">Grace Period</span></td>
+                                <td class="mono">1 &ndash; 1,000</td>
+                                <td class="num">100.00000000</td>
+                                <td class="num hl-cyan">100%</td>
+                                <td class="num">100.00000000</td>
+                                <td class="num">0%</td>
+                                <td class="num">0.00000000</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">1 年目</span><span class="lang-en">Year 1</span></td>
+                                <td class="mono">1,001 &ndash; 175,200</td>
+                                <td class="num">100.00000000</td>
+                                <td class="num hl-cyan">80%</td>
+                                <td class="num">80.00000000</td>
+                                <td class="num hl-gold">20%</td>
+                                <td class="num">20.00000000</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">2 年目</span><span class="lang-en">Year 2</span></td>
+                                <td class="mono">175,201 &ndash; 350,400</td>
+                                <td class="num">75.00000000</td>
+                                <td class="num hl-cyan">70%</td>
+                                <td class="num">52.50000000</td>
+                                <td class="num hl-gold">30%</td>
+                                <td class="num">22.50000000</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">3 年目</span><span class="lang-en">Year 3</span></td>
+                                <td class="mono">350,401 &ndash; 525,600</td>
+                                <td class="num">56.25000000</td>
+                                <td class="num hl-cyan">60%</td>
+                                <td class="num">33.75000000</td>
+                                <td class="num hl-gold">40%</td>
+                                <td class="num">22.50000000</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">4 年目</span><span class="lang-en">Year 4</span></td>
+                                <td class="mono">525,601 &ndash; 700,800</td>
+                                <td class="num">42.18750000</td>
+                                <td class="num hl-cyan">50%</td>
+                                <td class="num">21.09375000</td>
+                                <td class="num hl-gold">50%</td>
+                                <td class="num">21.09375000</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">5 年目</span><span class="lang-en">Year 5</span></td>
+                                <td class="mono">700,801 &ndash; 876,000</td>
+                                <td class="num">31.64062500</td>
+                                <td class="num hl-cyan">40%</td>
+                                <td class="num">12.65625000</td>
+                                <td class="num hl-gold">60%</td>
+                                <td class="num">18.98437500</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">6 年目</span><span class="lang-en">Year 6</span></td>
+                                <td class="mono">876,001 &ndash; 1,051,200</td>
+                                <td class="num">23.73046875</td>
+                                <td class="num hl-cyan">30%</td>
+                                <td class="num">7.11914063</td>
+                                <td class="num hl-gold">70%</td>
+                                <td class="num">16.61132812</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">7 年目以降</span><span class="lang-en">Year 7+</span></td>
+                                <td class="mono">1,051,201+</td>
+                                <td class="num"><span class="lang-ja">毎年 -25%</span><span class="lang-en">-25% / year</span></td>
+                                <td class="num hl-cyan">30%</td>
+                                <td class="num"><span class="lang-ja">残額</span><span class="lang-en">Remainder</span></td>
+                                <td class="num hl-gold">70%</td>
+                                <td class="num"><span class="lang-ja">切り捨て</span><span class="lang-en">Floored</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Masternodes & Mining -->
+        <section>
+            <div class="two-col">
+                <div class="card" id="masternodes">
+                    <h2 class="section-head" style="margin-bottom:12px;"><i class="fa fa-sitemap"></i><span class="lang-ja">マスターノード</span><span class="lang-en">Masternodes</span></h2>
+                    <p class="lang-ja" style="margin-bottom:14px;">
+                        Dash Core v24 の DIP3 マスターノード機構をそのまま採用。担保コインは手元の Qt ウォレットに安全に保管し、VPS 側にはウォレットを置かずに運用できます。
+                    </p>
+                    <p class="lang-en" style="margin-bottom:14px;">
+                        Powered by Dash Core v24 DIP3 deterministic masternodes. Keep collateral coins safely inside your local Qt wallet while running a wallet-free VPS node.
+                    </p>
+                    <div class="spec-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px;">
+                        <div class="spec-tile" style="padding:12px 14px;">
+                            <div class="spec-label">Regular MN</div>
+                            <div class="spec-val" style="color:var(--accent-cyan);">10,000 KTXC</div>
+                            <div class="spec-sub">voting_weight = 1</div>
+                        </div>
+                        <div class="spec-tile" style="padding:12px 14px;">
+                            <div class="spec-label">Evo Node</div>
+                            <div class="spec-val" style="color:var(--accent-gold);">40,000 KTXC</div>
+                            <div class="spec-sub">voting_weight = 4</div>
+                        </div>
+                    </div>
+                    <p class="text-muted lang-ja" style="margin-top:12px;">
+                        ※ 担保 1 KTXC あたりの報酬利回りは Regular MN と Evo Node で完全に同一です。
+                    </p>
+                    <p class="text-muted lang-en" style="margin-top:12px;">
+                        * Reward yield per collateral KTXC is identical between Regular MN and Evo Node.
+                    </p>
+                </div>
+
+                <div class="card" id="mining">
+                    <h2 class="section-head" style="margin-bottom:12px;"><i class="fa fa-terminal"></i><span class="lang-ja">マイニングの始め方</span><span class="lang-en">Start Mining</span></h2>
+                    <p class="lang-ja">
+                        公式プール <strong>ukkey3 Pool</strong>（Stratum <code>:4001</code>）と、Dev Fee 0% の専用マイナー <strong>kotax-miner</strong> で簡単に CPU マイニングを始められます。
+                    </p>
+                    <p class="lang-en">
+                        Start CPU mining easily with the official <strong>ukkey3 Pool</strong> (Stratum <code>:4001</code>) and our 0% dev-fee miner <strong>kotax-miner</strong>.
+                    </p>
+                    <div class="code-box">
+                        <code id="mine-cmd">kotax-miner -a gr -o stratum+tcp://pool.ukkey3.space:4001 -u YOUR_KTXC_ADDRESS.rig1 -p x</code>
+                        <button type="button" class="copy-btn" data-copy-target="mine-cmd">Copy</button>
+                    </div>
+                    <div class="cta-row" style="margin-top:14px;">
+                        <a class="btn btn-secondary" style="padding:8px 14px; font-size:0.84rem;" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
+                            <i class="fa fa-bolt"></i> pool.ukkey3.space
+                        </a>
+                        <a class="btn btn-secondary" style="padding:8px 14px; font-size:0.84rem;" href="https://github.com/ukkeyHG/kotax-miner" target="_blank" rel="noopener noreferrer">
+                            <i class="fa fa-download"></i> kotax-miner
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Links -->
+        <section id="links">
+            <h2 class="section-head"><i class="fa fa-link"></i><span class="lang-ja">公式リンク・リポジトリ</span><span class="lang-en">Official Links &amp; Repositories</span></h2>
+            <div class="link-grid">
+                <a class="link-card" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-bolt" style="color:var(--accent-cyan); margin-right:6px;"></i>ukkey3 Pool</div>
+                        <div class="link-card-sub">pool.ukkey3.space &middot; Stratum :4001</div>
+                    </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="http://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-cubes" style="color:var(--accent-gold); margin-right:6px;"></i>KotaX Explorer</div>
+                        <div class="link-card-sub">explorer.ukkey3.space/kotax</div>
+                    </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="https://github.com/ukkeyHG/kotax-miner" target="_blank" rel="noopener noreferrer">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-github" style="color:var(--accent-emerald); margin-right:6px;"></i>kotax-miner</div>
+                        <div class="link-card-sub">GhostRider CPU Miner (Dev Fee 0%)</div>
+                    </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="https://github.com/ukkeyHG/ukkey3-explorer" target="_blank" rel="noopener noreferrer">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-github" style="color:var(--accent-purple); margin-right:6px;"></i>ukkey3-explorer</div>
+                        <div class="link-card-sub">Multi-Coin eIquidus Explorer</div>
+                    </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="https://github.com/ukkeyHG/ukkey3-nomp" target="_blank" rel="noopener noreferrer">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-github" style="color:var(--accent-cyan); margin-right:6px;"></i>ukkey3-nomp</div>
+                        <div class="link-card-sub">Pool Software (Node.js v22)</div>
+                    </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
+                <div class="link-card" style="opacity:0.75; cursor:default;">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-code-fork" style="color:var(--text-secondary); margin-right:6px;"></i>kotax-core</div>
+                        <div class="link-card-sub"><span class="lang-ja">ローンチ時に Public 公開予定</span><span class="lang-en">Public release at launch</span></div>
+                    </div>
+                    <span class="pill cyan" style="font-size:0.68rem;">SOON</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="http://explorer.ukkey3.space/" target="_blank" rel="noopener noreferrer">Explorer Portal</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
