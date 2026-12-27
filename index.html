@@ -507,6 +507,218 @@
             overflow-x: auto;
         }
 
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .code-box.multiline {
+            align-items: flex-start;
+        }
+
+        /* Mining tabs */
+        .tab-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+
+        .tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 15px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: rgba(12, 18, 34, 0.72);
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-bright);
+            border-color: var(--border-glow);
+        }
+
+        .tab-btn.active {
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+            border-color: rgba(79, 179, 200, 0.55);
+            box-shadow: 0 0 14px rgba(79, 179, 200, 0.14);
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .step-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 14px 0;
+        }
+
+        .step-item {
+            background: rgba(10, 16, 30, 0.58);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .step-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 0.94rem;
+            color: var(--text-bright);
+            margin-bottom: 6px;
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.42);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 700;
+            flex: 0 0 auto;
+        }
+
+        .step-item p {
+            margin: 0;
+            font-size: 0.87rem;
+            color: var(--text-secondary);
+            line-height: 1.62;
+        }
+
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(78, 168, 133, 0.08);
+            border: 1px solid rgba(78, 168, 133, 0.28);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin-top: 14px;
+            font-size: 0.84rem;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .callout i.fa {
+            color: var(--accent-emerald);
+            margin-top: 3px;
+            flex: 0 0 auto;
+        }
+
+        .callout.warn {
+            background: rgba(207, 163, 85, 0.08);
+            border-color: rgba(207, 163, 85, 0.3);
+        }
+
+        .callout.warn i.fa { color: var(--accent-gold); }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.2);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.82em;
+            color: var(--accent-cyan);
+        }
+
+        /* FAQ Accordion */
+        .faq-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .faq-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            transition: border-color 0.18s ease;
+        }
+
+        .faq-item[open] {
+            border-color: var(--border-glow);
+        }
+
+        .faq-item summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            font-weight: 600;
+            font-size: 0.96rem;
+            color: var(--text-bright);
+            user-select: none;
+        }
+
+        .faq-item summary::-webkit-details-marker { display: none; }
+
+        .faq-q-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .faq-badge {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            border-radius: 6px;
+            padding: 2px 7px;
+            flex: 0 0 auto;
+        }
+
+        .faq-chevron {
+            color: var(--text-muted);
+            transition: transform 0.18s ease;
+            flex: 0 0 auto;
+        }
+
+        .faq-item[open] .faq-chevron {
+            transform: rotate(180deg);
+            color: var(--accent-cyan);
+        }
+
+        .faq-body {
+            padding: 0 20px 18px;
+            border-top: 1px solid rgba(148, 163, 184, 0.1);
+            font-size: 0.89rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        .faq-body p { margin: 12px 0 0; }
+        .faq-body ul { margin: 8px 0 0; padding-left: 20px; }
+        .faq-body li { margin-bottom: 4px; }
+
         .copy-btn {
             flex: 0 0 auto;
             background: rgba(79, 179, 200, 0.12);
@@ -585,6 +797,7 @@
                     <li><a href="#rewards"><span class="lang-ja">報酬</span><span class="lang-en">Rewards</span></a></li>
                     <li><a href="#masternodes"><span class="lang-ja">マスターノード</span><span class="lang-en">Masternodes</span></a></li>
                     <li><a href="#mining"><span class="lang-ja">マイニング</span><span class="lang-en">Mining</span></a></li>
+                    <li><a href="#faq">FAQ</a></li>
                     <li><a href="#links"><span class="lang-ja">リンク</span><span class="lang-en">Links</span></a></li>
                 </ul>
                 <div class="lang-switch" role="group" aria-label="Language">
@@ -610,17 +823,21 @@
                     Features a 30-minute difficulty rescue rule for resilient block production, a 0% dev-fee official miner, and a clean, transparent annual emission schedule.
                 </p>
                 <div class="cta-row">
-                    <a class="btn btn-primary" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
+                    <a class="btn btn-primary" href="https://github.com/ukkeyHG/kotax-core/releases/latest" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-download"></i>
+                        <span class="lang-ja">ウォレット DL (v1.0.0)</span><span class="lang-en">Wallet (v1.0.0)</span>
+                    </a>
+                    <a class="btn btn-secondary" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
                         <i class="fa fa-bolt"></i>
                         <span class="lang-ja">マイニングプール</span><span class="lang-en">Mining Pool</span>
                     </a>
-                    <a class="btn btn-secondary" href="http://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">
+                    <a class="btn btn-secondary" href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">
                         <i class="fa fa-cubes"></i>
                         <span class="lang-ja">エクスプローラー</span><span class="lang-en">Block Explorer</span>
                     </a>
-                    <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-miner" target="_blank" rel="noopener noreferrer">
-                        <i class="fa fa-github"></i>
-                        <span>kotax-miner</span>
+                    <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-miner/releases/latest" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-microchip"></i>
+                        <span class="lang-ja">マイナー DL</span><span class="lang-en">Miner DL</span>
                     </a>
                 </div>
             </div>
@@ -805,58 +1022,289 @@
             </div>
         </section>
 
-        <!-- Masternodes & Mining -->
-        <section>
-            <div class="two-col">
-                <div class="card" id="masternodes">
-                    <h2 class="section-head" style="margin-bottom:12px;"><i class="fa fa-sitemap"></i><span class="lang-ja">マスターノード</span><span class="lang-en">Masternodes</span></h2>
-                    <p class="lang-ja" style="margin-bottom:14px;">
-                        Dash Core v24 の DIP3 マスターノード機構をそのまま採用。担保コインは手元の Qt ウォレットに安全に保管し、VPS 側にはウォレットを置かずに運用できます。
-                    </p>
-                    <p class="lang-en" style="margin-bottom:14px;">
-                        Powered by Dash Core v24 DIP3 deterministic masternodes. Keep collateral coins safely inside your local Qt wallet while running a wallet-free VPS node.
-                    </p>
-                    <div class="spec-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px;">
-                        <div class="spec-tile" style="padding:12px 14px;">
-                            <div class="spec-label">Regular MN</div>
-                            <div class="spec-val" style="color:var(--accent-cyan);">10,000 KTXC</div>
-                            <div class="spec-sub">voting_weight = 1</div>
-                        </div>
-                        <div class="spec-tile" style="padding:12px 14px;">
-                            <div class="spec-label">Evo Node</div>
-                            <div class="spec-val" style="color:var(--accent-gold);">40,000 KTXC</div>
-                            <div class="spec-sub">voting_weight = 4</div>
-                        </div>
+        <!-- Masternodes -->
+        <section id="masternodes">
+            <h2 class="section-head"><i class="fa fa-sitemap"></i><span class="lang-ja">マスターノード</span><span class="lang-en">Masternodes</span></h2>
+            <div class="card">
+                <p class="lang-ja" style="margin-bottom:14px;">
+                    Dash Core v24 の DIP3 マスターノード機構をそのまま採用。担保コインは手元の Qt ウォレットに安全に保管し、VPS 側にはウォレットを置かずに運用できます。
+                </p>
+                <p class="lang-en" style="margin-bottom:14px;">
+                    Powered by Dash Core v24 DIP3 deterministic masternodes. Keep collateral coins safely inside your local Qt wallet while running a wallet-free VPS node.
+                </p>
+                <div class="spec-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+                    <div class="spec-tile" style="padding:14px 16px;">
+                        <div class="spec-label">Regular MN</div>
+                        <div class="spec-val" style="color:var(--accent-cyan);">10,000 KTXC</div>
+                        <div class="spec-sub">voting_weight = 1</div>
                     </div>
-                    <p class="text-muted lang-ja" style="margin-top:12px;">
-                        ※ 担保 1 KTXC あたりの報酬利回りは Regular MN と Evo Node で完全に同一です。
-                    </p>
-                    <p class="text-muted lang-en" style="margin-top:12px;">
-                        * Reward yield per collateral KTXC is identical between Regular MN and Evo Node.
-                    </p>
+                    <div class="spec-tile" style="padding:14px 16px;">
+                        <div class="spec-label">Evo Node</div>
+                        <div class="spec-val" style="color:var(--accent-gold);">40,000 KTXC</div>
+                        <div class="spec-sub">voting_weight = 4</div>
+                    </div>
+                </div>
+                <p class="text-muted lang-ja" style="margin-top:12px;">
+                    ※ 担保 1 KTXC あたりの報酬利回りは Regular MN と Evo Node で完全に同一です。
+                </p>
+                <p class="text-muted lang-en" style="margin-top:12px;">
+                    * Reward yield per collateral KTXC is identical between Regular MN and Evo Node.
+                </p>
+            </div>
+        </section>
+
+        <!-- Mining Guides -->
+        <section id="mining">
+            <h2 class="section-head"><i class="fa fa-terminal"></i><span class="lang-ja">マイニングの始め方（初心者ガイド）</span><span class="lang-en">Mining Guide (Beginner-Friendly)</span></h2>
+            <div class="card">
+                <div class="tab-bar" role="tablist" aria-label="Mining Methods">
+                    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab-target="tab-pool">
+                        <i class="fa fa-users"></i>
+                        <span class="lang-ja">プールマイニング（おすすめ）</span><span class="lang-en">Pool Mining (Recommended)</span>
+                    </button>
+                    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="tab-solo-win">
+                        <i class="fa fa-windows"></i>
+                        <span class="lang-ja">ソロマイニング (Windows)</span><span class="lang-en">Solo Mining (Windows)</span>
+                    </button>
+                    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="tab-linux">
+                        <i class="fa fa-linux"></i>
+                        <span class="lang-ja">Linux / VPS ビルド</span><span class="lang-en">Linux / VPS Build</span>
+                    </button>
                 </div>
 
-                <div class="card" id="mining">
-                    <h2 class="section-head" style="margin-bottom:12px;"><i class="fa fa-terminal"></i><span class="lang-ja">マイニングの始め方</span><span class="lang-en">Start Mining</span></h2>
+                <!-- Tab 1: Pool Mining -->
+                <div id="tab-pool" class="tab-panel active" role="tabpanel">
                     <p class="lang-ja">
-                        公式プール <strong>ukkey3 Pool</strong>（Stratum <code>:4001</code>）と、Dev Fee 0% の専用マイナー <strong>kotax-miner</strong> で簡単に CPU マイニングを始められます。
+                        初めての方には、設定がシンプルで報酬が安定しやすい公式プール <strong>ukkey3 Pool</strong>（Stratum <span class="inline-code">:4001</span>）がおすすめです。専用マイナー <strong>kotax-miner</strong> は Dev Fee 0% です。
                     </p>
                     <p class="lang-en">
-                        Start CPU mining easily with the official <strong>ukkey3 Pool</strong> (Stratum <code>:4001</code>) and our 0% dev-fee miner <strong>kotax-miner</strong>.
+                        For beginners, the official <strong>ukkey3 Pool</strong> (Stratum <span class="inline-code">:4001</span>) is the easiest way to start with steady payouts. The official <strong>kotax-miner</strong> charges 0% dev fee.
                     </p>
-                    <div class="code-box">
-                        <code id="mine-cmd">kotax-miner -a gr -o stratum+tcp://pool.ukkey3.space:4001 -u YOUR_KTXC_ADDRESS.rig1 -p x</code>
-                        <button type="button" class="copy-btn" data-copy-target="mine-cmd">Copy</button>
+                    <div class="step-list">
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">1</span><span class="lang-ja">KTXC 受取アドレスを準備する</span><span class="lang-en">Prepare a KTXC Receiving Address</span></div>
+                            <p class="lang-ja">KotaX Qt ウォレットを開き、「受取」タブから <span class="inline-code">K</span> で始まる新しいアドレスを作成します。</p>
+                            <p class="lang-en">Open KotaX Qt Wallet and generate a new receiving address starting with <span class="inline-code">K</span> in the Receive tab.</p>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">2</span><span class="lang-ja">kotax-miner を実行する（Windows / Linux 共通）</span><span class="lang-en">Run kotax-miner (Windows / Linux)</span></div>
+                            <p class="lang-ja"><span class="inline-code">YOUR_KTXC_ADDRESS</span> を自分のアドレスに置き換え、<span class="inline-code">.rig1</span> には任意のワーカー名を付けて実行します。</p>
+                            <p class="lang-en">Replace <span class="inline-code">YOUR_KTXC_ADDRESS</span> with your wallet address and set any worker name after the dot (e.g., <span class="inline-code">.rig1</span>).</p>
+                            <div class="code-box">
+                                <code id="mine-cmd-pool">kotax-miner -a gr -o stratum+tcp://pool.ukkey3.space:4001 -u YOUR_KTXC_ADDRESS.rig1 -p x</code>
+                                <button type="button" class="copy-btn" data-copy-target="mine-cmd-pool">Copy</button>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">3</span><span class="lang-ja">プール画面でハッシュレートと支払いを確認</span><span class="lang-en">Monitor Hashrate &amp; Payouts</span></div>
+                            <p class="lang-ja">数分待つと <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">pool.ukkey3.space</a> のワーカー画面にハッシュレートが表示されます。101 確認後に成熟した報酬は、最低支払額 <strong>1 KTXC</strong> 以上で 5 分ごとに自動送金されます。</p>
+                            <p class="lang-en">Within a few minutes your hashrate appears on <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">pool.ukkey3.space</a>. Once mature (101 confirmations), balances of at least <strong>1 KTXC</strong> are paid out automatically every 5 minutes.</p>
+                        </div>
                     </div>
-                    <div class="cta-row" style="margin-top:14px;">
-                        <a class="btn btn-secondary" style="padding:8px 14px; font-size:0.84rem;" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
-                            <i class="fa fa-bolt"></i> pool.ukkey3.space
-                        </a>
-                        <a class="btn btn-secondary" style="padding:8px 14px; font-size:0.84rem;" href="https://github.com/ukkeyHG/kotax-miner" target="_blank" rel="noopener noreferrer">
-                            <i class="fa fa-download"></i> kotax-miner
-                        </a>
+                    <div class="callout">
+                        <i class="fa fa-check-circle"></i>
+                        <div>
+                            <span class="lang-ja"><strong>支払いルール目安：</strong>支払い間隔 5 分（300 秒） / 最低支払額 1 KTXC / コイン成熟 101 確認（1 ブロック 3 分で約 5 時間）。</span>
+                            <span class="lang-en"><strong>Payout settings:</strong> 5-min payout interval (300s) / 1 KTXC minimum / 101-confirmation maturity (~5 hours at 3 min/block).</span>
+                        </div>
                     </div>
                 </div>
+
+                <!-- Tab 2: Solo Mining (Windows) -->
+                <div id="tab-solo-win" class="tab-panel" role="tabpanel">
+                    <p class="lang-ja">
+                        手元の <strong>KotaX Qt ウォレット</strong> と付属の <strong>kotax-solo-bridge.exe</strong> を使うことで、Python 不要・プール手数料 0% で簡単にソロマイニングができます。ブロックを発見すると報酬がまるごと自分のウォレットに入ります。
+                    </p>
+                    <p class="lang-en">
+                        Run fee-free solo mining directly against your local <strong>KotaX Qt Wallet</strong> using the standalone <strong>kotax-solo-bridge.exe</strong> (no Python required). When you find a block, 100% of the reward goes straight to your address.
+                    </p>
+                    <div class="step-list">
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">1</span><span class="lang-ja">kotax.conf に server=1 を設定し、Qt を再起動</span><span class="lang-en">Enable server=1 in kotax.conf &amp; Restart Qt</span></div>
+                            <p class="lang-ja">ブリッジが認証ファイル（<span class="inline-code">.cookie</span>）を読み取れるよう、PowerShell で下記 1 行を実行してから <strong>kotax-qt.exe</strong> を再起動します。</p>
+                            <p class="lang-en">Run this PowerShell one-liner so the bridge can read Qt's auto-generated <span class="inline-code">.cookie</span> file, then restart <strong>kotax-qt.exe</strong>.</p>
+                            <div class="code-box">
+                                <code id="solo-conf-cmd">New-Item -ItemType Directory -Force "$env:APPDATA\KotaXCore" | Out-Null; Set-Content "$env:APPDATA\KotaXCore\kotax.conf" "server=1"</code>
+                                <button type="button" class="copy-btn" data-copy-target="solo-conf-cmd">Copy</button>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">2</span><span class="lang-ja">kotax-solo-bridge.exe を起動する</span><span class="lang-en">Start kotax-solo-bridge.exe</span></div>
+                            <p class="lang-ja">別のコマンドプロンプト／PowerShell を開き、ローカルの Stratum ブリッジを起動したままにします。</p>
+                            <p class="lang-en">Open a Command Prompt or PowerShell window and keep the local Stratum bridge running.</p>
+                            <div class="code-box">
+                                <code id="solo-bridge-cmd">kotax-solo-bridge.exe --network main --host 127.0.0.1 --port 3333</code>
+                                <button type="button" class="copy-btn" data-copy-target="solo-bridge-cmd">Copy</button>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">3</span><span class="lang-ja">kotax-miner.exe をローカルブリッジへ接続</span><span class="lang-en">Connect kotax-miner.exe to the Local Bridge</span></div>
+                            <p class="lang-ja">さらにもう 1 つウィンドウを開き、自分の <span class="inline-code">K...</span> アドレスを指定してマイニングを開始します。</p>
+                            <p class="lang-en">Open one more window and point the miner at <span class="inline-code">127.0.0.1:3333</span> with your <span class="inline-code">K...</span> address.</p>
+                            <div class="code-box">
+                                <code id="solo-miner-cmd">kotax-miner.exe -a gr -o stratum+tcp://127.0.0.1:3333 -u YOUR_KTXC_ADDRESS -p x</code>
+                                <button type="button" class="copy-btn" data-copy-target="solo-miner-cmd">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="callout warn">
+                        <i class="fa fa-lightbulb-o"></i>
+                        <div>
+                            <span class="lang-ja"><strong>ヒント：</strong>ブロックを発見するまで報酬は 0 ですが、発見時は報酬全額（101 確認後に利用可能）を受け取れます。起動直後に <span class="inline-code">.cookie not found</span> と出た場合は、手順 1 の後に Qt を再起動したか確認してください。</span>
+                            <span class="lang-en"><strong>Tip:</strong> Solo mining yields nothing until you find a block, then pays 100% of the block reward (spendable after 101 confirmations). If you see <span class="inline-code">.cookie not found</span>, verify Step 1 and restart Qt.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab 3: Linux / VPS Build -->
+                <div id="tab-linux" class="tab-panel" role="tabpanel">
+                    <p class="lang-ja">
+                        Ubuntu / Debian などの Linux VPS では、公式リポジトリから <strong>kotax-miner</strong> をネイティブビルドすることで、お使いの CPU 最適化命令（AVX2 等）を最大限に活かせます。
+                    </p>
+                    <p class="lang-en">
+                        On Ubuntu / Debian Linux VPS servers, building <strong>kotax-miner</strong> natively enables your CPU's optimal instruction sets (such as AVX2) for peak GhostRider performance.
+                    </p>
+                    <div class="step-list">
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">1</span><span class="lang-ja">必要なビルドツールを導入する</span><span class="lang-en">Install Build Dependencies</span></div>
+                            <div class="code-box">
+                                <code id="linux-deps-cmd">sudo apt update && sudo apt install -y build-essential automake autoconf pkg-config libcurl4-openssl-dev libssl-dev libjansson-dev libgmp-dev zlib1g-dev git</code>
+                                <button type="button" class="copy-btn" data-copy-target="linux-deps-cmd">Copy</button>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">2</span><span class="lang-ja">リポジトリを取得してビルドする</span><span class="lang-en">Clone &amp; Build kotax-miner</span></div>
+                            <p class="lang-ja">完了すると同ディレクトリに <span class="inline-code">./kotax-miner</span> が生成されます。</p>
+                            <p class="lang-en">When finished, the compiled <span class="inline-code">./kotax-miner</span> binary is placed in the repository directory.</p>
+                            <div class="code-box">
+                                <code id="linux-build-cmd">git clone https://github.com/ukkeyHG/kotax-miner.git && cd kotax-miner && ./build.sh</code>
+                                <button type="button" class="copy-btn" data-copy-target="linux-build-cmd">Copy</button>
+                            </div>
+                        </div>
+                        <div class="step-item">
+                            <div class="step-title"><span class="step-num">3</span><span class="lang-ja">マイニングを開始する</span><span class="lang-en">Start Mining</span></div>
+                            <p class="lang-ja">公式プール接続の例です（ローカルで <span class="inline-code">kotax-solo-bridge</span> を動かしている場合は <span class="inline-code">-o stratum+tcp://127.0.0.1:3333</span> に変更するとソロマイニングになります）。</p>
+                            <p class="lang-en">Example for connecting to the official pool (change <span class="inline-code">-o</span> to <span class="inline-code">stratum+tcp://127.0.0.1:3333</span> when using a local <span class="inline-code">kotax-solo-bridge</span> for solo mining).</p>
+                            <div class="code-box">
+                                <code id="linux-run-cmd">./kotax-miner -a gr -o stratum+tcp://pool.ukkey3.space:4001 -u YOUR_KTXC_ADDRESS.vps1 -p x</code>
+                                <button type="button" class="copy-btn" data-copy-target="linux-run-cmd">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cta-row" style="margin-top:18px;">
+                    <a class="btn btn-primary" style="padding:9px 16px; font-size:0.86rem;" href="https://github.com/ukkeyHG/kotax-miner/releases/latest" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-download"></i>
+                        <span class="lang-ja">kotax-miner ダウンロード (v1.0.0)</span><span class="lang-en">Download kotax-miner (v1.0.0)</span>
+                    </a>
+                    <a class="btn btn-secondary" style="padding:9px 16px; font-size:0.86rem;" href="https://github.com/ukkeyHG/kotax-core/releases/latest" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-archive"></i>
+                        <span class="lang-ja">ウォレット / ノード (v1.0.0)</span><span class="lang-en">Wallet / Node (v1.0.0)</span>
+                    </a>
+                    <a class="btn btn-secondary" style="padding:9px 16px; font-size:0.86rem;" href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-bolt"></i> pool.ukkey3.space
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Beginner FAQ -->
+        <section id="faq">
+            <h2 class="section-head"><i class="fa fa-question-circle"></i><span class="lang-ja">よくある質問（FAQ）</span><span class="lang-en">Frequently Asked Questions</span></h2>
+            <div class="faq-list">
+                <details class="faq-item" open>
+                    <summary>
+                        <span class="faq-q-label">
+                            <span class="faq-badge">Q1</span>
+                            <span class="lang-ja">Windows の Qt ウォレットが「ヘッダーを同期しています (0.0%)」から進みません</span>
+                            <span class="lang-en">Windows Qt stays stuck at "Synchronizing headers (0.0%)"</span>
+                        </span>
+                        <i class="fa fa-chevron-down faq-chevron"></i>
+                    </summary>
+                    <div class="faq-body">
+                        <p class="lang-ja">メニューの「ウィンドウ → コンソール」を開き、以下の 2 つのコマンドで接続状況とジェネシスハッシュを確認してください。</p>
+                        <p class="lang-en">Open <strong>Window &rarr; Console</strong> and verify peer connectivity and your genesis block hash:</p>
+                        <div class="code-box">
+                            <code id="faq-sync-cmd">getconnectioncount</code>
+                            <button type="button" class="copy-btn" data-copy-target="faq-sync-cmd">Copy</button>
+                        </div>
+                        <p class="lang-ja">接続数が <span class="inline-code">0</span> の場合は数分待つか、<span class="inline-code">kotax.conf</span> に <span class="inline-code">addnode=dnsseed.ukkey3.space</span> / <span class="inline-code">addnode=pool.ukkey3.space</span> を追記して再起動してください。またブロック高がまだ低い時期は同期が一瞬で完了していることもあります。</p>
+                        <p class="lang-en">If connections are <span class="inline-code">0</span>, wait a moment or add <span class="inline-code">addnode=dnsseed.ukkey3.space</span> and <span class="inline-code">addnode=pool.ukkey3.space</span> to <span class="inline-code">kotax.conf</span> and restart. Also double-check you are running the latest mainnet Qt binary.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        <span class="faq-q-label">
+                            <span class="faq-badge">Q2</span>
+                            <span class="lang-ja">vanitygen++ で作ったカスタムアドレスを Qt ウォレットにインポートできません</span>
+                            <span class="lang-en">How do I import a vanitygen++ private key into KotaX Qt?</span>
+                        </span>
+                        <i class="fa fa-chevron-down faq-chevron"></i>
+                    </summary>
+                    <div class="faq-body">
+                        <p class="lang-ja">Dash Core v24 ベースのウォレットは <strong>Descriptor ウォレット</strong> のため、従来の <span class="inline-code">importprivkey</span> はエラー（<span class="inline-code">code -4</span>）になります。代わりに Qt コンソールで次の 2 ステップを実行してください。</p>
+                        <p class="lang-en">Dash Core v24 uses <strong>Descriptor wallets</strong>, so legacy <span class="inline-code">importprivkey</span> fails (<span class="inline-code">code -4</span>). Run these two steps in the Qt Console instead:</p>
+                        <p class="lang-ja"><strong>① チェックサムを取得する</strong>（出力の <span class="inline-code">"hasprivatekeys": true</span> を確認し、8 文字の <span class="inline-code">"checksum"</span> だけをコピー）</p>
+                        <p class="lang-en"><strong>1. Get the descriptor checksum</strong> (verify <span class="inline-code">"hasprivatekeys": true</span> and copy only the 8-character <span class="inline-code">"checksum"</span>):</p>
+                        <div class="code-box">
+                            <code id="faq-desc-1">getdescriptorinfo "pkh(YOUR_WIF_PRIVATE_KEY)"</code>
+                            <button type="button" class="copy-btn" data-copy-target="faq-desc-1">Copy</button>
+                        </div>
+                        <p class="lang-ja"><strong>② 元の秘密鍵 WIF ＋ チェックサムでインポート</strong>（<span class="inline-code">desc</span> 内の公開鍵版ではなく、自分の秘密鍵 WIF を入れます）</p>
+                        <p class="lang-en"><strong>2. Import using your original WIF + checksum</strong> (keep your WIF private key, not the converted pubkey descriptor):</p>
+                        <div class="code-box">
+                            <code id="faq-desc-2">importdescriptors '[{"desc":"pkh(YOUR_WIF_PRIVATE_KEY)#CHECKSUM","timestamp":"now","label":"vanity"}]'</code>
+                            <button type="button" class="copy-btn" data-copy-target="faq-desc-2">Copy</button>
+                        </div>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        <span class="faq-q-label">
+                            <span class="faq-badge">Q3</span>
+                            <span class="lang-ja">マイニング報酬はいつ送金・使用できるようになりますか？</span>
+                            <span class="lang-en">When do mining rewards become spendable?</span>
+                        </span>
+                        <i class="fa fa-chevron-down faq-chevron"></i>
+                    </summary>
+                    <div class="faq-body">
+                        <p class="lang-ja">ブロック報酬（Coinbase）は <strong>101 確認</strong>（1 ブロック 3 分で約 5 時間）で成熟し、送金可能になります。公式プール（<strong>ukkey3 Pool</strong>）では、成熟済み残高が <strong>1 KTXC</strong> 以上になると <strong>5 分ごと</strong>に自動送金されます（1 回のバッチ最大 5 ブロック）。</p>
+                        <p class="lang-en">Coinbase rewards mature after <strong>101 confirmations</strong> (~5 hours at 3 min/block). On <strong>ukkey3 Pool</strong>, matured balances of at least <strong>1 KTXC</strong> are sent automatically every <strong>5 minutes</strong> (up to 5 blocks per batch).</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        <span class="faq-q-label">
+                            <span class="faq-badge">Q4</span>
+                            <span class="lang-ja">Regular MN と Evo Node で利回りは変わりますか？</span>
+                            <span class="lang-en">Is the yield different between Regular MN and Evo Node?</span>
+                        </span>
+                        <i class="fa fa-chevron-down faq-chevron"></i>
+                    </summary>
+                    <div class="faq-body">
+                        <p class="lang-ja">担保 1 KTXC あたりの報酬利回りは <strong>完全に同一</strong> です。Evo Node（40,000 KTXC）は Regular MN（10,000 KTXC）の 4 倍の担保を持ち、支払いキューで 4 回連続して報酬を受け取る仕組みです。</p>
+                        <p class="lang-en">No. Yield per collateral KTXC is <strong>identical</strong>. An Evo Node (40,000 KTXC) posts 4&times; the collateral of a Regular MN (10,000 KTXC) and receives 4 consecutive payouts per cycle.</p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        <span class="faq-q-label">
+                            <span class="faq-badge">Q5</span>
+                            <span class="lang-ja">kotax-miner に開発者手数料（Dev Fee）は入っていますか？</span>
+                            <span class="lang-en">Does kotax-miner have a hidden dev fee?</span>
+                        </span>
+                        <i class="fa fa-chevron-down faq-chevron"></i>
+                    </summary>
+                    <div class="faq-body">
+                        <p class="lang-ja">いいえ、<strong>Dev Fee 0.00%</strong> です。派生元に存在していた難読化された開発者アドレスへのリダイレクト処理は完全に除去して公開しています。</p>
+                        <p class="lang-en">No — it is strictly <strong>0.00% dev fee</strong>. All legacy obfuscated dev-fee redirects from upstream have been completely removed.</p>
+                    </div>
+                </details>
             </div>
         </section>
 
@@ -871,7 +1319,7 @@
                     </div>
                     <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
                 </a>
-                <a class="link-card" href="http://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">
+                <a class="link-card" href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">
                     <div>
                         <div class="link-card-title"><i class="fa fa-cubes" style="color:var(--accent-gold); margin-right:6px;"></i>KotaX Explorer</div>
                         <div class="link-card-sub">explorer.ukkey3.space/kotax</div>
@@ -899,13 +1347,13 @@
                     </div>
                     <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
                 </a>
-                <div class="link-card" style="opacity:0.75; cursor:default;">
+                <a class="link-card" href="https://github.com/ukkeyHG/kotax-core" target="_blank" rel="noopener noreferrer">
                     <div>
-                        <div class="link-card-title"><i class="fa fa-code-fork" style="color:var(--text-secondary); margin-right:6px;"></i>kotax-core</div>
-                        <div class="link-card-sub"><span class="lang-ja">ローンチ時に Public 公開予定</span><span class="lang-en">Public release at launch</span></div>
+                        <div class="link-card-title"><i class="fa fa-github" style="color:var(--accent-cyan); margin-right:6px;"></i>kotax-core</div>
+                        <div class="link-card-sub"><span class="lang-ja">ウォレット・ノード本体 (v1.0.0)</span><span class="lang-en">Wallet &amp; Node Source / Releases</span></div>
                     </div>
-                    <span class="pill cyan" style="font-size:0.68rem;">SOON</span>
-                </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
             </div>
         </section>
     </main>
@@ -914,7 +1362,7 @@
         <div>
             <strong>KotaX Core (KTXC)</strong> &mdash;
             <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
-            <a href="http://explorer.ukkey3.space/" target="_blank" rel="noopener noreferrer">Explorer Portal</a> &middot;
+            <a href="https://explorer.ukkey3.space/" target="_blank" rel="noopener noreferrer">Explorer Portal</a> &middot;
             <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
         <div class="text-muted">
@@ -944,6 +1392,21 @@
             document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-tab-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var targetId = btn.getAttribute('data-tab-target');
+                    var container = btn.closest('.card') || document;
+                    container.querySelectorAll('[data-tab-target]').forEach(function (b) {
+                        var active = b === btn;
+                        b.classList.toggle('active', active);
+                        b.setAttribute('aria-selected', active ? 'true' : 'false');
+                    });
+                    container.querySelectorAll('.tab-panel').forEach(function (panel) {
+                        panel.classList.toggle('active', panel.id === targetId);
+                    });
                 });
             });
 
