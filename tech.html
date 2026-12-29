@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, Technical Details, GhostRider, DGW v3, Difficulty Rescue, Genesis Block, Dash Core v24, DIP3 Masternode">
+    <meta name="description" content="Technical deep-dive into KotaX Core (KTXC): GhostRider PoW implementation, 30-minute difficulty rescue rule, genesis block data, DIP3 masternodes, and 0% dev-fee miner engineering.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>Technical Deep-Dive — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(34, 211, 238, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(167, 139, 250, 0.12), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.08);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 32px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            line-height: 1.7;
+            max-width: 780px;
+        }
+
+        section { margin-bottom: 34px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.18rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card h3 {
+            margin: 18px 0 8px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card h3:first-child { margin-top: 0; }
+
+        .card p {
+            margin: 0 0 10px;
+            font-size: 0.9rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        .card ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+            font-size: 0.9rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.2);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.82em;
+            color: var(--accent-cyan);
+        }
+
+        /* GhostRider Pipeline Flow */
+        .pipeline {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 16px 0 18px;
+        }
+
+        .pipe-step {
+            padding: 9px 14px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+        }
+
+        .pipe-step.cn {
+            border-color: rgba(207, 163, 85, 0.4);
+            background: var(--accent-gold-soft);
+            color: var(--accent-gold);
+        }
+
+        .pipe-arrow {
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+        }
+
+        /* Code boxes */
+        .code-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin: 10px 0;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px 13px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            vertical-align: top;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+        .hl-emerald { color: var(--accent-emerald); font-weight: 600; }
+
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(78, 168, 133, 0.08);
+            border: 1px solid rgba(78, 168, 133, 0.28);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin-top: 14px;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            line-height: 1.65;
+        }
+
+        .callout i.fa { color: var(--accent-emerald); margin-top: 3px; flex: 0 0 auto; }
+
+        .kv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .kv-tile {
+            background: rgba(10, 16, 30, 0.58);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .kv-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .kv-val {
+            font-family: var(--font-mono);
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-bright);
+            word-break: break-all;
+        }
+
+        .kv-sub {
+            margin-top: 4px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.8rem; }
+
+        @media (max-width: 680px) {
+            .page-hero { padding: 24px 20px; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><i class="fa fa-home"></i> <span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="#basics"><span class="lang-ja">基礎知識</span><span class="lang-en">Basics</span></a></li>
+                    <li><a href="#ghostrider">GhostRider</a></li>
+                    <li><a href="#rescue">DGW v3</a></li>
+                    <li><a href="#genesis">Genesis</a></li>
+                    <li><a href="#consensus"><span class="lang-ja">コンセンサス</span><span class="lang-en">Consensus</span></a></li>
+                    <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-code"></i> Architecture &amp; Engineering Notes</div>
+            <h1><span class="lang-ja">技術解説（Technical Deep-Dive）</span><span class="lang-en">Technical Deep-Dive</span></h1>
+            <p class="lang-ja">
+                KotaX Core（<strong>KTXC</strong>）は Dash Core v24.0.7 をベースに、<strong>GhostRider PoW</strong> の組み込み、<strong>30 分難易度救済ルール</strong>、<strong>クリーンな報酬・MN 設計</strong>、そして<strong>Dev Fee 0% のマイナー・プール・エクスプローラー改修</strong>までを一貫して実装したプロジェクトです。このページでは主要な技術的ポイントと実測データをまとめています。
+            </p>
+            <p class="lang-en">
+                KotaX Core (<strong>KTXC</strong>) builds on Dash Core v24.0.7 with <strong>GhostRider PoW</strong>, a <strong>30-minute difficulty rescue rule</strong>, <strong>clean miner/masternode reward economics</strong>, and open-source fixes across the <strong>0% dev-fee miner, mining pool, and block explorer</strong>.
+            </p>
+        </section>
+
+        <!-- 0. Blockchain Basics -->
+        <section id="basics">
+            <h2 class="section-head"><i class="fa fa-book"></i><span class="lang-ja">0. まずは基礎から（ブロックチェーン入門）</span><span class="lang-en">0. Blockchain Basics Primer</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    専門用語が多く見えるので、KotaX Core の仕組みを理解するための <strong>最低限 6 つの用語</strong> をまとめました。
+                </p>
+                <p class="lang-en">
+                    Here are the <strong>6 essential concepts</strong> behind KotaX Core, using real parameters from our mainnet:
+                </p>
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">ハッシュ関数</span><span class="lang-en">Hash Function</span></div>
+                        <div class="kv-val">Input &rarr; 256-bit</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">データを固定長の指紋に変換。1 ビット変えるだけで全く違う値になり、元のデータは逆算できません。</span>
+                            <span class="lang-en">Turns any data into a fixed-length fingerprint. Changing 1 bit completely scrambles the output; one-way only.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">ブロック &amp; チェーン</span><span class="lang-en">Block &amp; Chain</span></div>
+                        <div class="kv-val">prevBlockHash</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">各ブロックが「1 つ前のブロックのハッシュ」を内蔵して鎖のように繋がるため、過去を書き換えると以降が全て矛盾します。</span>
+                            <span class="lang-en">Each block embeds the previous block's hash, forming a tamper-evident chain where rewriting history breaks every block after it.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">マークルルート</span><span class="lang-en">Merkle Root</span></div>
+                        <div class="kv-val">Tx Tree &rarr; 1 Hash</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">ブロック内の全トランザクションをトーナメント状にハッシュ化し、1 本の要約値にまとめたものです。</span>
+                            <span class="lang-en">Summarizes every transaction in a block into a single hash root via pairwise hashing.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">PoW（Nonce / nBits）</span><span class="lang-en">PoW (Nonce / nBits)</span></div>
+                        <div class="kv-val">Hash &lt; Target</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">「<span class="inline-code">nBits</span> が示す目標値より小さいハッシュ」が出るまで <span class="inline-code">Nonce</span> を変えて計算し続ける競争がマイニングです。</span>
+                            <span class="lang-en">Mining is repeatedly changing the <span class="inline-code">Nonce</span> until the block hash falls below the target defined by <span class="inline-code">nBits</span>.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">Coinbase 成熟</span><span class="lang-en">Coinbase Maturity</span></div>
+                        <div class="kv-val">101 Confirmations</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">掘りたてのブロック報酬は、チェーン分岐（孤立ブロック）に備えて 101 確認（約 5 時間）経過後に送金可能になります。</span>
+                            <span class="lang-en">Newly mined block rewards wait 101 confirmations (~5 hours) before spending to protect against short chain reorganizations.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">DIP3 マスターノード</span><span class="lang-en">DIP3 Masternode</span></div>
+                        <div class="kv-val">10,000 / 40,000 KTXC</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">担保を手元のウォレットに保管したまま、VPS ノードでネットワークの維持（InstantSend 等）に貢献して報酬を得る仕組みです。</span>
+                            <span class="lang-en">Keep collateral safely in your local wallet while a VPS node secures the network (e.g., InstantSend) and earns block rewards.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. GhostRider PoW -->
+        <section id="ghostrider">
+            <h2 class="section-head"><i class="fa fa-microchip"></i><span class="lang-ja">1. GhostRider PoW の歴史・中身と実装</span><span class="lang-en">1. GhostRider PoW: History, Internals &amp; Implementation</span></h2>
+            <div class="card">
+                <h3><span class="lang-ja">GhostRider はいつ頃から登場した？</span><span class="lang-en">Where Did GhostRider Come From?</span></h3>
+                <p class="lang-ja">
+                    <strong>GhostRider</strong> は、<strong>Raptoreum（RTM）</strong> が <strong>2020 年に設計・実装し、2021 年のメインネット稼働</strong> とともに広く知られるようになった CPU 向け PoW アルゴリズムです。従来の ASIC が得意な単純ハッシュ連鎖（X11 や X16R など）に対し、<strong>メモリ（L3 キャッシュ）を強く要求する Cryptonight 系</strong> を途中で挟むことで、ASIC や GPU よりも一般的な CPU が有利になるように設計されています。
+                </p>
+                <p class="lang-en">
+                    <strong>GhostRider</strong> was created for <strong>Raptoreum (RTM)</strong> (designed in <strong>2020</strong> and popularized with its <strong>2021 mainnet launch</strong>). Unlike pure compute-chain algorithms (X11/X16R), it interleaves <strong>memory-hard Cryptonight variants</strong> so CPUs with large L3 caches stay competitive against ASICs and GPUs.
+                </p>
+
+                <div class="pipeline" aria-label="GhostRider Pipeline">
+                    <span class="pipe-step">5 Core Algos</span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step cn">1 Cryptonight</span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step">5 Core Algos</span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step cn">1 Cryptonight</span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step">5 Core Algos</span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step cn">1 Cryptonight</span>
+                </div>
+                <p class="text-muted">
+                    <span class="lang-ja">※ 下表の番号（<span class="inline-code">0〜14</span> / <span class="inline-code">0〜5</span>）は<strong>コード上の識別番号</strong>です。<span class="inline-code">src/hash_ghostrider.cpp</span> では毎ブロック <span class="inline-code">prevBlockHash</span> の各ニブル（16進 1 桁）で両リストをシャッフルし、<strong>15 種のコア関数をランダム順で各 1 回ずつ</strong>、<strong>6 種の Cryptonight からランダムに 3 種</strong>を挟んで計 18 段階（<span class="inline-code">hash[0..17]</span>）計算し、末尾 <span class="inline-code">hash[17].trim256()</span> が最終的な PoW ハッシュになります。</span>
+                    <span class="lang-en">* Numbers (<span class="inline-code">0&ndash;14</span> / <span class="inline-code">0&ndash;5</span>) below are <strong>IDs in source code</strong>, not execution order. For each block, <span class="inline-code">src/hash_ghostrider.cpp</span> shuffles both lists using nibbles of <span class="inline-code">prevBlockHash</span>, runs <strong>all 15 core algos once in random order</strong> plus <strong>3 randomly selected Cryptonight variants</strong> across 18 stages (<span class="inline-code">hash[0..17]</span>), and outputs <span class="inline-code">hash[17].trim256()</span>.</span>
+                </p>
+
+                <h3><span class="lang-ja">使用されている 15 種類のコアハッシュ関数（512-bit）</span><span class="lang-en">The 15 Core Hash Functions (512-bit)</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th><span class="lang-ja">関数名</span><span class="lang-en">Algorithm</span></th>
+                                <th><span class="lang-ja">由来 / カテゴリ</span><span class="lang-en">Origin / Group</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono">0</td><td class="mono hl-cyan">BLAKE-512</td><td><span class="lang-ja">X11（SHA-3 最終候補）</span><span class="lang-en">X11 (SHA-3 finalist)</span></td></tr>
+                            <tr><td class="mono">1</td><td class="mono hl-cyan">BMW-512</td><td><span class="lang-ja">X11（Blue Midnight Wish）</span><span class="lang-en">X11 (Blue Midnight Wish)</span></td></tr>
+                            <tr><td class="mono">2</td><td class="mono hl-cyan">Gr&oslash;stl-512</td><td><span class="lang-ja">X11（SHA-3 最終候補）</span><span class="lang-en">X11 (SHA-3 finalist)</span></td></tr>
+                            <tr><td class="mono">3</td><td class="mono hl-cyan">JH-512</td><td><span class="lang-ja">X11（SHA-3 最終候補）</span><span class="lang-en">X11 (SHA-3 finalist)</span></td></tr>
+                            <tr><td class="mono">4</td><td class="mono hl-cyan">Keccak-512</td><td><span class="lang-ja">X11（SHA-3 勝者系）</span><span class="lang-en">X11 (SHA-3 winner family)</span></td></tr>
+                            <tr><td class="mono">5</td><td class="mono hl-cyan">Skein-512</td><td><span class="lang-ja">X11（SHA-3 最終候補）</span><span class="lang-en">X11 (SHA-3 finalist)</span></td></tr>
+                            <tr><td class="mono">6</td><td class="mono hl-cyan">Luffa-512</td><td><span class="lang-ja">X11（SHA-3 第 2 ラウンド）</span><span class="lang-en">X11 (SHA-3 round 2)</span></td></tr>
+                            <tr><td class="mono">7</td><td class="mono hl-cyan">CubeHash-512</td><td><span class="lang-ja">X11（SHA-3 第 2 ラウンド）</span><span class="lang-en">X11 (SHA-3 round 2)</span></td></tr>
+                            <tr><td class="mono">8</td><td class="mono hl-cyan">SHAvite-512</td><td><span class="lang-ja">X11（SHA-3 第 2 ラウンド）</span><span class="lang-en">X11 (SHA-3 round 2)</span></td></tr>
+                            <tr><td class="mono">9</td><td class="mono hl-cyan">SIMD-512</td><td><span class="lang-ja">X11（SHA-3 第 2 ラウンド）</span><span class="lang-en">X11 (SHA-3 round 2)</span></td></tr>
+                            <tr><td class="mono">10</td><td class="mono hl-cyan">ECHO-512</td><td><span class="lang-ja">X11（SHA-3 第 2 ラウンド）</span><span class="lang-en">X11 (SHA-3 round 2)</span></td></tr>
+                            <tr><td class="mono">11</td><td class="mono hl-cyan">Hamsi-512</td><td><span class="lang-ja">GhostRider 追加（X17 系）</span><span class="lang-en">GhostRider addition (X17 family)</span></td></tr>
+                            <tr><td class="mono">12</td><td class="mono hl-cyan">Fugue-512</td><td><span class="lang-ja">GhostRider 追加（X17 系）</span><span class="lang-en">GhostRider addition (X17 family)</span></td></tr>
+                            <tr><td class="mono">13</td><td class="mono hl-cyan">Shabal-512</td><td><span class="lang-ja">GhostRider 追加（X17 系）</span><span class="lang-en">GhostRider addition (X17 family)</span></td></tr>
+                            <tr><td class="mono">14</td><td class="mono hl-cyan">Whirlpool</td><td><span class="lang-ja">GhostRider 追加（X17 系）</span><span class="lang-en">GhostRider addition (X17 family)</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3><span class="lang-ja">使用されている 6 種類の Cryptonight バリアント（毎ブロック 3 種を選出）</span><span class="lang-en">The 6 Cryptonight Variants (3 Selected per Block)</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th><span class="lang-ja">関数名（ソース実装）</span><span class="lang-en">Variant (Source Symbol)</span></th>
+                                <th><span class="lang-ja">必要メモリ目安</span><span class="lang-en">Scratchpad Memory</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono">0</td><td class="mono hl-gold">cryptonight_dark_hash</td><td class="mono">512 KiB</td></tr>
+                            <tr><td class="mono">1</td><td class="mono hl-gold">cryptonight_darklite_hash</td><td class="mono">256 KiB</td></tr>
+                            <tr><td class="mono">2</td><td class="mono hl-gold">cryptonight_cnfast_hash</td><td class="mono">2 MiB</td></tr>
+                            <tr><td class="mono">3</td><td class="mono hl-gold">cryptonight_cnlite_hash</td><td class="mono">1 MiB</td></tr>
+                            <tr><td class="mono">4</td><td class="mono hl-gold">cryptonight_turtle_hash</td><td class="mono">256 KiB</td></tr>
+                            <tr><td class="mono">5</td><td class="mono hl-gold">cryptonight_turtlelite_hash</td><td class="mono">128 KiB</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted" style="margin-top:8px;">
+                    <span class="lang-ja">※ 重いバリアント（<span class="inline-code">cnfast</span> / <span class="inline-code">cnlite</span>）が選ばれたブロックはメモリ消費が増えてハッシュレートが一時的に下がり、軽いバリアント（<span class="inline-code">turtlelite</span> など）が重なると跳ね上がります。これが GhostRider 特有の「ハッシュレートが波打つ現象」の理由です。</span>
+                    <span class="lang-en">* Blocks selecting heavier variants (<span class="inline-code">cnfast</span> / <span class="inline-code">cnlite</span>) require more cache and run slower, while lighter ones (<span class="inline-code">turtlelite</span>) run much faster — explaining GhostRider's signature hashrate swings.</span>
+                </p>
+
+                <h3><span class="lang-ja">実例：KotaX Core Mainnet Block #1 の実際の実行順</span><span class="lang-en">Real Example: Exact Execution Order for Mainnet Block #1</span></h3>
+                <p class="lang-ja">
+                    ジェネシスブロックのハッシュ（<span class="inline-code">0x5a5992d1...13e895a9</span>）を <span class="inline-code">GetRandomIndexes()</span> に通したとき、記念すべき <strong>Block #1</strong> で実際に計算された 18 段階は以下の通りです（15 種のコア関数が重複なく 1 回ずつ並んでいます）。
+                </p>
+                <p class="lang-en">
+                    Feeding our Mainnet Genesis hash (<span class="inline-code">0x5a5992d1...13e895a9</span>) into <span class="inline-code">GetRandomIndexes()</span> produces this exact 18-stage pipeline for <strong>Block #1</strong> (all 15 core algos used exactly once):
+                </p>
+                <div class="table-wrap" style="margin-bottom:16px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">段階</span><span class="lang-en">Stages</span></th>
+                                <th><span class="lang-ja">実際の実行アルゴリズム</span><span class="lang-en">Actual Algorithms Executed</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono">hash[0..4]</td>
+                                <td class="mono hl-cyan">SIMD-512 &rarr; ECHO-512 &rarr; Skein-512 &rarr; SHAvite-512 &rarr; Whirlpool</td>
+                            </tr>
+                            <tr>
+                                <td class="mono">hash[5]</td>
+                                <td class="mono hl-gold">CN-Lite (1 MiB)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono">hash[6..10]</td>
+                                <td class="mono hl-cyan">JH-512 &rarr; BMW-512 &rarr; Luffa-512 &rarr; BLAKE-512 &rarr; Fugue-512</td>
+                            </tr>
+                            <tr>
+                                <td class="mono">hash[11]</td>
+                                <td class="mono hl-gold">CN-Turtle (256 KiB)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono">hash[12..16]</td>
+                                <td class="mono hl-cyan">Keccak-512 &rarr; Gr&oslash;stl-512 &rarr; CubeHash-512 &rarr; Shabal-512 &rarr; Hamsi-512</td>
+                            </tr>
+                            <tr>
+                                <td class="mono">hash[17]</td>
+                                <td class="mono hl-gold">CN-TurtleLite (128 KiB) &rarr; trim256()</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3><span class="lang-ja">GCC 13 の strict-aliasing バグ対策</span><span class="lang-en">GCC 13 Strict-Aliasing Fix</span></h3>
+                <p class="lang-ja">
+                    モダンなコンパイラ（GCC 13 の <span class="inline-code">-O2 / -O3</span>）では、Cryptonight 内部の <span class="inline-code">src/cryptonote/c_jh.c</span> にある <span class="inline-code">F8()</span> が strict-aliasing 違反で誤コンパイルされ、ハッシュ値が一致しない問題が発生しました。これに対し <span class="inline-code">memcpy</span> ベースへ修正し、<span class="inline-code">src/Makefile.am</span> に <span class="inline-code">-fno-strict-aliasing</span> を明示しています。
+                </p>
+                <p class="lang-en">
+                    Under GCC 13 (<span class="inline-code">-O2 / -O3</span>), strict-aliasing optimization miscompiled <span class="inline-code">F8()</span> in <span class="inline-code">src/cryptonote/c_jh.c</span>, producing mismatched hashes. Replacing the pointer casts with <span class="inline-code">memcpy</span> and adding <span class="inline-code">-fno-strict-aliasing</span> in <span class="inline-code">src/Makefile.am</span> resolved it cleanly.
+                </p>
+                <div class="callout">
+                    <i class="fa fa-check-circle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>ビット完全一致の検証済み：</strong>KotaX 独自テストベクタ <strong>6/6</strong>（ゼロ &amp; 非ゼロ <span class="inline-code">prevBlockHash</span>）および Raptoreum 公式 Genesis <strong>3/3</strong>（Mainnet / Testnet / Devnet）で、<span class="inline-code">kotax-miner</span> の AVX2/VAES 実装とビット単位で完全一致を確認しています。</span>
+                        <span class="lang-en"><strong>Bit-exact verification:</strong> Verified <strong>6/6</strong> KotaX test vectors (zero &amp; non-zero <span class="inline-code">prevBlockHash</span>) and <strong>3/3</strong> official Raptoreum genesis blocks (Mainnet / Testnet / Devnet) against <span class="inline-code">kotax-miner</span>'s AVX2/VAES implementation.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. DGW v3 & 30-Minute Difficulty Rescue -->
+        <section id="rescue">
+            <h2 class="section-head"><i class="fa fa-shield"></i><span class="lang-ja">2. 難易度調整：nBits / Target の仕組みと DGW v3</span><span class="lang-en">2. Difficulty: nBits / Target, DGW v3 &amp; 30-Min Rescue</span></h2>
+            <div class="card">
+                <h3><span class="lang-ja">nBits と Target（どうやってブロックを「発見」する？）</span><span class="lang-en">How nBits &amp; Target Work (Finding a Valid Block)</span></h3>
+                <p class="lang-ja">
+                    <strong><span class="inline-code">nBits</span></strong> は、マイニングの合格ラインである 256-bit の数値 <strong>Target（目標値）</strong> を 4 バイトに圧縮して記録したものです。マイナーは 80 バイトのブロックヘッダーに含まれる <strong><span class="inline-code">nNonce</span></strong>（32-bit：<span class="inline-code">0 〜 4,294,967,295</span>）を変えながら GhostRider ハッシュを計算し続け、<strong>Target より小さいハッシュ</strong>（＝見た目は先頭に <span class="inline-code">0000...</span> が並ぶ値）が出たらブロック発見です。
+                </p>
+                <p class="lang-en">
+                    <strong><span class="inline-code">nBits</span></strong> is a compact 4-byte encoding of the 256-bit <strong>Target</strong>. Miners repeatedly hash the 80-byte block header while incrementing <strong><span class="inline-code">nNonce</span></strong> (0 &ndash; 4,294,967,295). Whenever the resulting GhostRider hash is <strong>strictly less than Target</strong> (typically starting with leading zeros like <span class="inline-code">0000...</span>), the block is valid!
+                </p>
+                <div class="code-box">
+                    <code id="nbits-example">Mainnet Genesis Example
+  nBits   = 0x1f00ffff
+  Target  = 0x0000ffff00000000000000000000000000000000000000000000000000000000
+  nTime   = 1798359492,  nNonce = 66362
+  powHash = 0x0000d802c4e3e66799feec816c50b6148487479d9381b69744725b420e8d6694
+  Result  : powHash &lt; Target  (0x0000d802... &lt; 0x0000ffff...)  =&gt; VALID BLOCK!</code>
+                    <button type="button" class="copy-btn" data-copy-target="nbits-example">Copy</button>
+                </div>
+                <p class="text-muted" style="margin-bottom:14px;">
+                    <span class="lang-ja">※ <span class="inline-code">nNonce</span> を 1 周しても見つからない場合は、<strong><span class="inline-code">nTime</span></strong>（時刻）やコインベース取引の <strong><span class="inline-code">extraNonce</span></strong>（これによりマークルルートが変わる）を更新して再び <span class="inline-code">nNonce = 0</span> から探索します。難易度が上がるほど Target が小さくなり、必要な先頭のゼロが増えます。</span>
+                    <span class="lang-en">* If all 32-bit <span class="inline-code">nNonce</span> values fail, miners update <strong><span class="inline-code">nTime</span></strong> or the coinbase <strong><span class="inline-code">extraNonce</span></strong> (changing the Merkle root) and search again. Higher difficulty means a smaller Target and more leading zeros required.</span>
+                </p>
+
+                <h3><span class="lang-ja">Dark Gravity Wave v3（DGW v3）とは</span><span class="lang-en">What is Dark Gravity Wave v3 (DGW v3)?</span></h3>
+                <p class="lang-ja">
+                    <strong>DGW v3</strong> は、<strong>Dash（旧 Darkcoin）の Evan Duffield 氏が 2014 年に考案</strong>した難易度調整アルゴリズムです。Bitcoin のように「2,016 ブロック（約 2 週間）ごと」に調整するのではなく、<strong>毎ブロック</strong> 直近 <strong>24 ブロック（<span class="inline-code">nPastBlocks = 24</span>）</strong> の平均ターゲットと実測時間から次ブロックの難易度を滑らかに調整します。
+                </p>
+                <p class="lang-en">
+                    <strong>DGW v3</strong> was written by <strong>Evan Duffield for Dash (Darkcoin) in 2014</strong> to replace Kimoto's Gravity Well. Instead of adjusting every 2,016 blocks like Bitcoin, it recalculates difficulty <strong>every single block</strong> from the past <strong>24 blocks</strong> (<span class="inline-code">nPastBlocks = 24</span>).
+                </p>
+                <ul>
+                    <li class="lang-ja"><strong>計算の流れ（<span class="inline-code">src/pow.cpp</span>）：</strong>直近 24 ブロックのターゲット平均 <span class="inline-code">bnPastTargetAvg</span> を求め、実測経過時間 <span class="inline-code">nActualTimespan</span> と目標時間 <span class="inline-code">24 &times; 180 秒 = 4,320 秒</span> の比率で補正します。</li>
+                    <li class="lang-en"><strong>How it works (<span class="inline-code">src/pow.cpp</span>):</strong> Averages the target (<span class="inline-code">bnPastTargetAvg</span>) over the last 24 blocks, then scales by the ratio of <span class="inline-code">nActualTimespan</span> to <span class="inline-code">24 &times; 180s = 4,320s</span>.</li>
+                    <li class="lang-ja"><strong>暴れ防止クランプ：</strong>1 回の調整幅は <strong><span class="inline-code">1/3</span> 倍 〜 <span class="inline-code">3</span> 倍</strong> の範囲に制限され、急なハッシュ変動による極端な乱高下を抑えます。</li>
+                    <li class="lang-en"><strong>Clamping:</strong> Each step is clamped between <strong><span class="inline-code">1/3&times;</span> and <span class="inline-code">3&times;</span></strong> of the target timespan to prevent wild oscillations.</li>
+                </ul>
+
+                <h3><span class="lang-ja">KotaX Core 独自拡張：30 分ハッシュ急落救済</span><span class="lang-en">KotaX Core Extension: 30-Minute Difficulty Rescue</span></h3>
+                <p class="lang-ja">
+                    小規模ネットワークでは、大きなハッシュレートが一時的に抜けた際や GhostRider の重いローテーションが連続した際に、次のブロックが長時間出ずにチェーンが停滞しがちです。KotaX Core では前ブロックから <strong>30 分（<span class="inline-code">10 &times; nPowTargetSpacing = 1,800 秒</span>）以上</strong> 経過したときだけ、30 分ごとに難易度を <strong>4 倍ずつ緩和</strong>（<span class="inline-code">bnNew &lt;&lt;= 2</span>）します。
+                </p>
+                <p class="lang-en">
+                    When large hashpower leaves a small network, blocks can stall even with DGW v3. KotaX Core adds a safeguard: if <span class="inline-code">10 &times; nPowTargetSpacing = 1,800s</span> (30 min) passes with no block, difficulty eases <strong>4&times; per 30-minute step</strong> (<span class="inline-code">bnNew &lt;&lt;= 2</span>) down to <span class="inline-code">powLimit</span>.
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">前ブロックからの経過時間</span><span class="lang-en">Elapsed Time</span></th>
+                                <th><span class="lang-ja">ステップ数</span><span class="lang-en">Steps</span></th>
+                                <th><span class="lang-ja">難易度調整</span><span class="lang-en">Adjustment</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="lang-ja">0 〜 30 分未満</span><span class="lang-en">0 &ndash; 30 min</span></td>
+                                <td class="mono">0</td>
+                                <td><span class="lang-ja">通常（DGW v3）</span><span class="lang-en">Normal DGW v3</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">30 〜 60 分未満</span><span class="lang-en">30 &ndash; 60 min</span></td>
+                                <td class="mono">1</td>
+                                <td class="hl-cyan"><span class="lang-ja">4 倍易化</span><span class="lang-en">4&times; easier</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">60 〜 90 分未満</span><span class="lang-en">60 &ndash; 90 min</span></td>
+                                <td class="mono">2</td>
+                                <td class="hl-cyan"><span class="lang-ja">16 倍易化</span><span class="lang-en">16&times; easier</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">90 〜 120 分未満</span><span class="lang-en">90 &ndash; 120 min</span></td>
+                                <td class="mono">3</td>
+                                <td class="hl-cyan"><span class="lang-ja">64 倍易化</span><span class="lang-en">64&times; easier</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">120 分以上</span><span class="lang-en">120+ min</span></td>
+                                <td class="mono">4+</td>
+                                <td class="hl-gold"><span class="lang-ja"><span class="inline-code">powLimit</span> まで緩和</span><span class="lang-en">Capped at <span class="inline-code">powLimit</span></span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="callout">
+                    <i class="fa fa-check-circle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>実機検証済み：</strong>検証チェーンの Block 250 にて 30 分経過した際、<span class="inline-code">nBits</span> が <span class="inline-code">1f00820c</span>（diff <span class="inline-code">1.968</span>）&rarr; <span class="inline-code">1f00ffff</span>（diff <span class="inline-code">1.000</span>）へ自動緩和され、その後のブロック受理・復旧まで実証しています。</span>
+                        <span class="lang-en"><strong>Field-tested:</strong> During pre-launch chain verification at Block 250, elapsed time crossed 30 minutes and <span class="inline-code">nBits</span> automatically eased from <span class="inline-code">1f00820c</span> (diff <span class="inline-code">1.968</span>) to <span class="inline-code">1f00ffff</span> (diff <span class="inline-code">1.000</span>), recovering smoothly.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Genesis Block -->
+        <section id="genesis">
+            <h2 class="section-head"><i class="fa fa-cubes"></i><span class="lang-ja">3. ジェネシスブロック（実測データ）</span><span class="lang-en">3. Genesis Block Proof</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    本番用ジェネシスブロックは、<span class="inline-code">libghostrider.so</span> をリンクした 16 スレッド C++ ソルバーで探索・生成しました（約 3 分 11 秒）。以下は全ネットワーク共通のメッセージとマークルルート、および各ネットワークのパラメータです。
+                </p>
+                <p class="lang-en">
+                    The production genesis block was mined using a custom 16-thread C++ solver linked against <span class="inline-code">libghostrider.so</span> (in 3m11s). All networks share the same timestamp message and Merkle root:
+                </p>
+                <div class="code-box">
+                    <code id="gen-msg">KotaX Core 2026-12-27 - CPU Mining for Everyone (GhostRider PoW)</code>
+                    <button type="button" class="copy-btn" data-copy-target="gen-msg">Copy</button>
+                </div>
+                <div class="code-box">
+                    <code id="gen-merkle">0x78a2644d2b253354c41204e98377b5ff3c10caa7bf430fbb31033869488f76bb</code>
+                    <button type="button" class="copy-btn" data-copy-target="gen-merkle">Copy</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Network</th>
+                                <th><span class="inline-code">nTime</span></th>
+                                <th><span class="inline-code">nNonce</span></th>
+                                <th><span class="inline-code">nBits</span></th>
+                                <th><span class="inline-code">hashGenesisBlock</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="hl-cyan">Mainnet</td>
+                                <td class="mono">1798359492</td>
+                                <td class="mono">66362</td>
+                                <td class="mono">0x1f00ffff</td>
+                                <td class="mono" style="font-size:0.76rem; word-break:break-all;">0x5a5992d1756be30935edf4c1b0249fdc189367e2f16a29ce4c3e8a0613e895a9</td>
+                            </tr>
+                            <tr>
+                                <td>Testnet</td>
+                                <td class="mono">1798359493</td>
+                                <td class="mono">10065</td>
+                                <td class="mono">0x1f0fffff</td>
+                                <td class="mono" style="font-size:0.76rem; word-break:break-all;">0x2e98bb46e56d33f70606ab7babb55740f9d664f80fa36870c60826272fcc1b4d</td>
+                            </tr>
+                            <tr>
+                                <td>Devnet / Regtest</td>
+                                <td class="mono">1798359494</td>
+                                <td class="mono">0</td>
+                                <td class="mono">0x207fffff</td>
+                                <td class="mono" style="font-size:0.76rem; word-break:break-all;">0xfea0ef9f2f3b5d4ec18d2e87c3f7a68e6829190f661eaa69b9ecf36a267de796</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted" style="margin-top:12px;">
+                    <span class="lang-ja">Mainnet <span class="inline-code">powHash</span>: <span class="inline-code">0x0000d802c4e3e66799feec816c50b6148487479d9381b69744725b420e8d6694</span>（<span class="inline-code">0x1f00ffff</span> は <span class="inline-code">0x1f0fffff</span> のちょうど 16 倍の難易度）。</span>
+                    <span class="lang-en">Mainnet <span class="inline-code">powHash</span>: <span class="inline-code">0x0000d802c4e3e66799feec816c50b6148487479d9381b69744725b420e8d6694</span> (<span class="inline-code">0x1f00ffff</span> is exactly 16&times; harder than <span class="inline-code">0x1f0fffff</span>).</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- 4. Consensus & MN Architecture -->
+        <section id="consensus">
+            <h2 class="section-head"><i class="fa fa-sitemap"></i><span class="lang-ja">4. 報酬ロジック・DIP3・コンセンサス設計</span><span class="lang-en">4. Emission, DIP3 &amp; Consensus Design</span></h2>
+            <div class="card">
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label">Annual Reduction</div>
+                        <div class="kv-val">(nSubsidy * 3) / 4</div>
+                        <div class="kv-sub"><span class="lang-ja">175,200 ブロックごとに -25% 減額</span><span class="lang-en">-25% every 175,200 blocks (~1 year)</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">MN Payment Formula</div>
+                        <div class="kv-val">min(70, 20 + era * 10)</div>
+                        <div class="kv-sub"><span class="lang-ja">Block 1,001 から開始（毎年 +10%）</span><span class="lang-en">Starts at Block 1,001 (+10%/year)</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Disabled Features</div>
+                        <div class="kv-val">INT_MAX</div>
+                        <div class="kv-sub"><span class="lang-ja">スーパーブロック／Platform 37.5% バーンを無効化</span><span class="lang-en">Superblocks &amp; Platform 37.5% burn disabled</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">BIP / DIP Activation</div>
+                        <div class="kv-val">BIP: 1 / DIP: 2</div>
+                        <div class="kv-sub"><span class="lang-ja">Block 1 の EvoDB 不整合を回避するため DIP 系は 2 に統一</span><span class="lang-en">DIPs set to 2 to avoid Block 1 EvoDB mismatch</span></div>
+                    </div>
+                </div>
+                <ul>
+                    <li class="lang-ja"><strong>Regular MN と Evo Node の公平性：</strong>Platform 向けバーン（<span class="inline-code">MN_RRHeight = INT_MAX</span>）のみ無効化しており、Evo Node（40,000 KTXC）は <span class="inline-code">voting_weight = 4</span> として <strong>4 ブロック連続で報酬を受領</strong> します。そのため担保 1 KTXC あたりの利回りは Regular MN（10,000 KTXC）と完全に同一です。</li>
+                    <li class="lang-en"><strong>Regular MN vs Evo Node fairness:</strong> Only the Platform burn (<span class="inline-code">MN_RRHeight = INT_MAX</span>) is disabled. Evo Nodes (40,000 KTXC) hold <span class="inline-code">voting_weight = 4</span> and receive 4 consecutive payouts, yielding the exact same return per collateral KTXC as a Regular MN (10,000 KTXC).</li>
+                    <li class="lang-ja"><strong>小規模ネットワーク向け LLMQ：</strong>Mainnet でも <span class="inline-code">LLMQ_TEST</span> 系（3 メンバー / 閾値 2）を採用し、立ち上げ直後から現実的な台数で Quorum が成立するよう設計しています。</li>
+                    <li class="lang-en"><strong>Small-network LLMQ:</strong> Mainnet uses <span class="inline-code">LLMQ_TEST</span> parameters (3 members / threshold 2) so deterministic quorums can form realistically from early launch.</li>
+                    <li class="lang-ja"><strong>Vanitygen++ パラメータ：</strong>Mainnet の <span class="inline-code">K...</span> アドレス生成には <span class="inline-code">-X 45 -Y 173</span>（Pubkey Prefix 45 / Secret Key Prefix 173）を使用します。</li>
+                    <li class="lang-en"><strong>Vanitygen++ flags:</strong> Use <span class="inline-code">-X 45 -Y 173</span> for Mainnet <span class="inline-code">K...</span> vanity addresses (Pubkey Prefix 45 / Secret Key Prefix 173).</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 5. Ecosystem Engineering -->
+        <section id="ecosystem">
+            <h2 class="section-head"><i class="fa fa-wrench"></i><span class="lang-ja">5. マイナー・プール・エクスプローラーの主な改修</span><span class="lang-en">5. Miner, Pool &amp; Explorer Engineering Fixes</span></h2>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Repository</th>
+                                <th><span class="lang-ja">改修内容</span><span class="lang-en">Fix / Improvement</span></th>
+                                <th>Commit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><a href="https://github.com/ukkeyHG/kotax-core" target="_blank" rel="noopener noreferrer">kotax-core</a></td>
+                                <td><span class="lang-ja">バージョンを <span class="inline-code">1.0.1</span> に変更、<span class="inline-code">CLIENT_NAME</span> や警告・ツールチップ等の <span class="inline-code">Dash Core</span> 表記を <span class="inline-code">KotaX Core</span> へ統一</span><span class="lang-en">Bumped version to <span class="inline-code">1.0.1</span> and replaced remaining user-visible <span class="inline-code">Dash Core</span> strings with <span class="inline-code">KotaX Core</span></span></td>
+                                <td class="mono">c05b0e116</td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/ukkeyHG/kotax-miner" target="_blank" rel="noopener noreferrer">kotax-miner</a></td>
+                                <td><span class="lang-ja">隠れた Dev Fee を完全除去（0.00%）、出力名を <span class="inline-code">kotax-miner</span> に改名、引数なし起動時の segfault を修正</span><span class="lang-en">Removed legacy obfuscated dev-fee redirects (0.00%), renamed binary to <span class="inline-code">kotax-miner</span>, fixed no-args segfault</span></td>
+                                <td class="mono">86cad9c</td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/ukkeyHG/node-stratum-pool" target="_blank" rel="noopener noreferrer">node-stratum-pool</a></td>
+                                <td><span class="lang-ja">Block 0 起動時の <span class="inline-code">getnetworkhashps = 0</span> が <span class="inline-code">!r.result</span> で弾かれるバグを修正</span><span class="lang-en">Fixed Block 0 init failure where <span class="inline-code">getnetworkhashps = 0</span> failed the truthy <span class="inline-code">!r.result</span> check</span></td>
+                                <td class="mono">6e7b7bd</td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/ukkeyHG/ukkey3-explorer" target="_blank" rel="noopener noreferrer">ukkey3-explorer</a></td>
+                                <td><span class="lang-ja">Dash v24 で廃止された <span class="inline-code">getinfo</span> の代わりに <span class="inline-code">TXOUTSET</span> で供給量を同期</span><span class="lang-en">Switched <span class="inline-code">sync.supply</span> to <span class="inline-code">TXOUTSET</span> (<span class="inline-code">gettxoutsetinfo</span>) for Dash v24 compatibility</span></td>
+                                <td class="mono">1232899</td>
+                            </tr>
+                            <tr>
+                                <td><a href="https://github.com/ukkeyHG/ukkey3-explorer" target="_blank" rel="noopener noreferrer">ukkey3-explorer</a></td>
+                                <td><span class="lang-ja">既存ピア更新時に MongoDB の古い <span class="inline-code">version/protocol</span> が残るバグを修正し、最新の <span class="inline-code">getpeerinfo</span> で更新</span><span class="lang-en">Refreshed <span class="inline-code">protocol</span> and <span class="inline-code">subver</span> from <span class="inline-code">getpeerinfo</span> when updating existing peers</span></td>
+                                <td class="mono">0163487</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./masternode.html"><span class="lang-ja">マスターノードガイド</span><span class="lang-en">MN Guide</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/" target="_blank" rel="noopener noreferrer">Explorer Portal</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

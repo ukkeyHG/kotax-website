@@ -1,0 +1,1426 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, Masternode, Evo Node, DIP3, Setup Guide, Beginner, Dash Core v24">
+    <meta name="description" content="Beginner-friendly setup guide for KotaX Core (KTXC) DIP3 Masternodes and Evo Nodes. Keep collateral safe in your local Qt wallet while running a wallet-free VPS node.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>Masternode Setup Guide — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(34, 211, 238, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(207, 163, 85, 0.10), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.08);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 32px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            line-height: 1.75;
+            max-width: 800px;
+        }
+
+        /* Quick roadmap chips inside hero */
+        .roadmap {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .road-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 13px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-bright);
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border-strong);
+            transition: all 0.18s ease;
+        }
+
+        .road-chip:hover {
+            border-color: var(--border-glow);
+            background: var(--accent-cyan-soft);
+            color: var(--text-bright);
+        }
+
+        .road-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            background: var(--accent-cyan);
+            color: #061019;
+            font-weight: 700;
+        }
+
+        .road-arrow {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        section { margin-bottom: 34px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card + .card { margin-top: 16px; }
+
+        .card h3 {
+            margin: 20px 0 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card h3:first-child { margin-top: 0; }
+
+        .card p {
+            margin: 0 0 10px;
+            font-size: 0.92rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+
+        .card ul, .card ol {
+            margin: 8px 0 12px;
+            padding-left: 22px;
+            font-size: 0.91rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.22);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.83em;
+            color: var(--accent-cyan);
+        }
+
+        /* Role split diagram */
+        .arch-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 14px;
+            align-items: stretch;
+            margin: 18px 0 14px;
+        }
+
+        .arch-box {
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+        }
+
+        .arch-box.local { border-color: rgba(78, 168, 133, 0.45); }
+        .arch-box.vps { border-color: rgba(79, 179, 200, 0.45); }
+
+        .arch-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .arch-box.local .arch-badge {
+            background: var(--accent-emerald-soft);
+            color: var(--accent-emerald);
+        }
+
+        .arch-box.vps .arch-badge {
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+        }
+
+        .arch-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+            margin-bottom: 8px;
+        }
+
+        .arch-box ul {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 0.86rem;
+            line-height: 1.65;
+        }
+
+        .arch-mid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            text-align: center;
+            padding: 0 4px;
+        }
+
+        .arch-mid i.fa {
+            font-size: 1.25rem;
+            color: var(--accent-gold);
+        }
+
+        /* Step list */
+        .step-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 14px 0;
+        }
+
+        .step-item {
+            display: grid;
+            grid-template-columns: 34px 1fr;
+            gap: 14px;
+            align-items: start;
+            background: rgba(10, 16, 30, 0.56);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .step-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 0.86rem;
+            font-weight: 700;
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+        }
+
+        .step-body {
+            font-size: 0.9rem;
+            line-height: 1.68;
+            color: var(--text-secondary);
+        }
+
+        .step-body strong { color: var(--text-bright); }
+
+        /* KV Tiles */
+        .kv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .kv-tile {
+            background: rgba(10, 16, 30, 0.58);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .kv-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .kv-val {
+            font-family: var(--font-mono);
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: var(--text-bright);
+        }
+
+        .kv-sub {
+            margin-top: 5px;
+            font-size: 0.81rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        /* Code boxes */
+        .code-box {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin: 10px 0;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        /* Callouts */
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            background: rgba(78, 168, 133, 0.09);
+            border: 1px solid rgba(78, 168, 133, 0.32);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+            margin-top: 14px;
+            font-size: 0.87rem;
+            color: var(--text-primary);
+            line-height: 1.68;
+        }
+
+        .callout i.fa { color: var(--accent-emerald); margin-top: 3px; flex: 0 0 auto; }
+
+        .callout.warn {
+            background: var(--accent-gold-soft);
+            border-color: rgba(207, 163, 85, 0.42);
+        }
+
+        .callout.warn i.fa { color: var(--accent-gold); }
+
+        .callout.info {
+            background: var(--accent-cyan-soft);
+            border-color: rgba(79, 179, 200, 0.35);
+        }
+
+        .callout.info i.fa { color: var(--accent-cyan); }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 11px 13px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            vertical-align: top;
+            line-height: 1.6;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+        .hl-emerald { color: var(--accent-emerald); font-weight: 600; }
+
+        /* Details (CLI / FAQ) */
+        details {
+            background: rgba(10, 16, 30, 0.56);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 13px 16px;
+            margin-top: 12px;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: var(--text-bright);
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        summary::-webkit-details-marker { display: none; }
+        summary::after {
+            content: '+';
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+            font-size: 1.05rem;
+            flex: 0 0 auto;
+        }
+
+        details[open] summary::after { content: '−'; }
+
+        details .detail-body {
+            margin-top: 11px;
+            padding-top: 11px;
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            font-size: 0.89rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 10px;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(10, 16, 30, 0.56);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin: 0;
+            font-size: 0.87rem;
+            line-height: 1.6;
+        }
+
+        .checklist i.fa {
+            color: var(--accent-emerald);
+            margin-top: 3px;
+            flex: 0 0 auto;
+        }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.82rem; }
+
+        /* Screenshots */
+        .shot-figure {
+            margin: 12px 0 4px;
+            background: rgba(6, 11, 22, 0.72);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            max-width: 620px;
+        }
+
+        .shot-figure img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+
+        .shot-figure figcaption {
+            margin-top: 7px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .shot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .shot-grid .shot-figure {
+            margin: 0;
+            max-width: none;
+        }
+
+        @media (max-width: 760px) {
+            .arch-grid { grid-template-columns: 1fr; }
+            .arch-mid { flex-direction: row; padding: 4px 0; }
+            .page-hero { padding: 24px 20px; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><i class="fa fa-home"></i> <span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="#intro"><span class="lang-ja">仕組み</span><span class="lang-en">Basics</span></a></li>
+                    <li><a href="#rewards"><span class="lang-ja">報酬</span><span class="lang-en">Rewards</span></a></li>
+                    <li><a href="#vps">VPS</a></li>
+                    <li><a href="#register"><span class="lang-ja">登録</span><span class="lang-en">Register</span></a></li>
+                    <li><a href="#verify"><span class="lang-ja">確認</span><span class="lang-en">Verify</span></a></li>
+                    <li><a href="#faq">FAQ</a></li>
+                    <li><a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-server"></i> <span class="lang-ja">初心者向けステップバイステップガイド</span><span class="lang-en">Beginner Step-by-Step Guide</span></div>
+            <h1><span class="lang-ja">マスターノード構築ガイド</span><span class="lang-en">Masternode Setup Guide</span></h1>
+            <p class="lang-ja">
+                KotaX Core（<strong>KTXC</strong>）は Dash Core v24.0.7 の <strong>DIP3 決定論的マスターノード</strong> を採用しています。<br>
+                大事なコインは<strong>あなたの手元の PC（Qt ウォレット）に置いたまま</strong>、24 時間動く安価なサーバー（VPS）に「お仕事」だけ任せられる安全な仕組みです。はじめての方でも迷わず立てられるよう、仕組みから確認まで順番に解説します。
+            </p>
+            <p class="lang-en">
+                KotaX Core (<strong>KTXC</strong>) adopts <strong>Dash Core v24.0.7 DIP3 deterministic masternodes</strong>. Keep your collateral coins safely inside your local Qt wallet while letting a wallet-free VPS node (<span class="inline-code">disablewallet=1</span>) handle the 24/7 network duties.
+            </p>
+
+            <div class="roadmap" aria-label="Setup Roadmap">
+                <a class="road-chip" href="#intro"><span class="road-num">0</span><span class="lang-ja">仕組みを知る</span><span class="lang-en">How It Works</span></a>
+                <span class="road-arrow">&rarr;</span>
+                <a class="road-chip" href="#requirements"><span class="road-num">1</span><span class="lang-ja">準備するもの</span><span class="lang-en">Requirements</span></a>
+                <span class="road-arrow">&rarr;</span>
+                <a class="road-chip" href="#vps"><span class="road-num">2</span><span class="lang-ja">VPS を設定</span><span class="lang-en">VPS Setup</span></a>
+                <span class="road-arrow">&rarr;</span>
+                <a class="road-chip" href="#register"><span class="road-num">3</span><span class="lang-ja">GUI で登録</span><span class="lang-en">Register</span></a>
+                <span class="road-arrow">&rarr;</span>
+                <a class="road-chip" href="#verify"><span class="road-num">4</span><span class="lang-ja">稼働確認</span><span class="lang-en">Verify</span></a>
+            </div>
+        </section>
+
+        <!-- 0. Beginner Intro -->
+        <section id="intro">
+            <h2 class="section-head"><i class="fa fa-lightbulb-o"></i><span class="lang-ja">0. まずは超やさしく：マスターノードって何？</span><span class="lang-en">0. The Simple Explanation: What Is a Masternode?</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    ひとことで言うと、<strong>「一定量の KTXC を自分のウォレットに預けたまま、24 時間動くサーバーでネットワークを手伝い、そのお礼としてブロック報酬の一部を受け取れる仕組み」</strong> です。マイニング（計算競争）とは違い、高性能な CPU や GPU は必要ありません。
+                </p>
+                <p class="lang-en">
+                    In short, a masternode is a <strong>24/7 server backed by collateral coins kept in your own wallet</strong>. It helps keep the network fast and reliable and earns a share of each block reward — without needing heavy CPU mining hardware.
+                </p>
+
+                <div class="arch-grid" aria-label="Local PC and VPS Roles">
+                    <div class="arch-box local">
+                        <span class="arch-badge"><i class="fa fa-shield"></i> <span class="lang-ja">手元の PC</span><span class="lang-en">Your Local PC</span></span>
+                        <div class="arch-title"><span class="lang-ja">金庫・オーナー役（kotax-qt）</span><span class="lang-en">Vault &amp; Owner (kotax-qt)</span></div>
+                        <ul>
+                            <li><span class="lang-ja"><strong>担保コインを安全に保管</strong>（10,000 or 40,000 KTXC）</span><span class="lang-en"><strong>Safely stores collateral</strong> (10,000 or 40,000 KTXC)</span></li>
+                            <li><span class="lang-ja">マスターノードの登録（署名）を行う</span><span class="lang-en">Signs and sends the registration transaction</span></li>
+                            <li><span class="lang-ja">報酬の受け取り先ウォレット</span><span class="lang-en">Receives masternode rewards</span></li>
+                            <li><span class="lang-ja">登録が終われば<strong>PC の電源を切っても OK</strong></span><span class="lang-en"><strong>Can be turned off</strong> after registration</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="arch-mid">
+                        <i class="fa fa-exchange"></i>
+                        <span class="lang-ja">BLS キーで<br>役割だけ紐づけ</span>
+                        <span class="lang-en">Linked via<br>BLS key only</span>
+                    </div>
+
+                    <div class="arch-box vps">
+                        <span class="arch-badge"><i class="fa fa-cloud"></i> <span class="lang-ja">VPS サーバー</span><span class="lang-en">VPS Server</span></span>
+                        <div class="arch-title"><span class="lang-ja">24時間稼働スタッフ役（kotaxd）</span><span class="lang-en">24/7 Worker (kotaxd)</span></div>
+                        <ul>
+                            <li><span class="lang-ja"><strong>コインは一切入れない</strong>（<span class="inline-code">disablewallet=1</span>）</span><span class="lang-en"><strong>Holds zero coins</strong> (<span class="inline-code">disablewallet=1</span>)</span></li>
+                            <li><span class="lang-ja">P2P ポート <span class="inline-code">34567/tcp</span> で常時オンライン</span><span class="lang-en">Stays online on P2P port <span class="inline-code">34567/tcp</span></span></li>
+                            <li><span class="lang-ja">取引の中継や InstantSend 維持を担当</span><span class="lang-en">Relays transactions &amp; supports InstantSend</span></li>
+                            <li><span class="lang-ja">万が一ハッキングされても担保コインは盗まれない</span><span class="lang-en">Even if compromised, collateral stays safe</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">疑問 1</span><span class="lang-en">Question 1</span></div>
+                        <div class="kv-val"><span class="lang-ja">VPS にコインを送るの？</span><span class="lang-en">Send coins to VPS?</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja"><strong>いいえ！</strong> コインは手元の PC に置いたままにします。VPS は財布を持たない設定で動かすので安心です。</span>
+                            <span class="lang-en"><strong>No!</strong> Keep your coins on your local PC. The VPS runs without a wallet.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">疑問 2</span><span class="lang-en">Question 2</span></div>
+                        <div class="kv-val"><span class="lang-ja">自宅 PC を常時起動？</span><span class="lang-en">Keep home PC on?</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja"><strong>いいえ！</strong> 登録が済めば、稼働し続けるのは VPS だけです。自宅の PC は普段どおり閉じて構いません。</span>
+                            <span class="lang-en"><strong>No!</strong> Once registered, only the VPS needs to stay online 24/7.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">疑問 3</span><span class="lang-en">Question 3</span></div>
+                        <div class="kv-val"><span class="lang-ja">担保は取り戻せる？</span><span class="lang-en">Can I unlock collateral?</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja"><strong>はい！</strong> コインは常にあなたの管理下です。担保を別アドレスに送金すれば、いつでも MN は自動解除されます。</span>
+                            <span class="lang-en"><strong>Yes!</strong> You always control the coins. Moving the collateral automatically retires the MN.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">用語メモ</span><span class="lang-en">Term</span></div>
+                        <div class="kv-val">BLS Key</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">「この VPS が本物の担当サーバーです」と証明する<strong>合鍵のような文字列</strong>です。コインを盗める鍵ではありません。</span>
+                            <span class="lang-en">An operator key that proves your VPS is authorized to run the node. It cannot spend your collateral.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. Collateral & Rewards -->
+        <section id="rewards">
+            <h2 class="section-head"><i class="fa fa-balance-scale"></i><span class="lang-ja">1. 担保額と報酬ルール（Regular MN vs Evo Node）</span><span class="lang-en">1. Collateral &amp; Rewards (Regular MN vs Evo Node)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    KotaX Core には 2 種類のマスターノードがあります。<strong>どちらを選んでも 1 KTXC あたりの報酬利回りは完全に同じ</strong>なので、ご予算に合わせて選べます。
+                </p>
+                <p class="lang-en">
+                    There are two node tiers. Both have the <strong>exact same reward yield per KTXC</strong>, so you can choose based on how much collateral you hold.
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">種類</span><span class="lang-en">Type</span></th>
+                                <th><span class="lang-ja">必要な担保（Collateral）</span><span class="lang-en">Collateral</span></th>
+                                <th><span class="lang-ja">投票重み</span><span class="lang-en">Voting Weight</span></th>
+                                <th><span class="lang-ja">報酬の出方</span><span class="lang-en">Payout Pattern</span></th>
+                                <th><span class="lang-ja">1 KTXC あたりの利回り</span><span class="lang-en">Yield per KTXC</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="hl-cyan">Regular Masternode</td>
+                                <td class="mono"><strong>10,000 KTXC</strong></td>
+                                <td class="mono">1</td>
+                                <td><span class="lang-ja">1 サイクルにつき 1 回支払い</span><span class="lang-en">1 payout per cycle</span></td>
+                                <td class="hl-emerald"><span class="lang-ja">同一</span><span class="lang-en">Identical</span></td>
+                            </tr>
+                            <tr>
+                                <td class="hl-gold">Evo Node</td>
+                                <td class="mono"><strong>40,000 KTXC</strong></td>
+                                <td class="mono">4</td>
+                                <td><span class="lang-ja">1 サイクルにつき <strong>4 ブロック連続支払い</strong></span><span class="lang-en"><strong>4 consecutive payouts</strong> per cycle</span></td>
+                                <td class="hl-emerald"><span class="lang-ja">同一（Regular 4 台分）</span><span class="lang-en">Identical (same as 4× Regular)</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <ul>
+                    <li><span class="lang-ja"><strong>Block 1 〜 1,000</strong>：初動の猶予期間（マイナー <strong>100%</strong> / マスターノード <strong>0%</strong>）</span><span class="lang-en"><strong>Block 1 – 1,000</strong>: Grace period (Miner <strong>100%</strong> / MN <strong>0%</strong>)</span></li>
+                    <li><span class="lang-ja"><strong>Block 1,001〜</strong>：1 年目の報酬がスタート（マイナー <strong>80%</strong> / マスターノード <strong>20%</strong>）</span><span class="lang-en"><strong>Block 1,001+</strong>: Year 1 rewards begin (Miner <strong>80%</strong> / MN <strong>20%</strong>)</span></li>
+                    <li><span class="lang-ja">年ごとの詳細な報酬スケジュールは <a href="./index.html#rewards">トップページの報酬表</a> をご覧ください。</span><span class="lang-en">See the <a href="./index.html#rewards">official website reward schedule</a> for the full annual table.</span></li>
+                </ul>
+
+                <div class="callout info">
+                    <i class="fa fa-info-circle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>おすすめ：</strong> はじめての方はまず <strong>Regular Masternode（10,000 KTXC）</strong> で流れを体験するのが安心です。40,000 KTXC 以上ある場合は、VPS 1 台で 4 台分まとめられる <strong>Evo Node</strong> にするとサーバー代と管理の手間を節約できます。</span>
+                        <span class="lang-en"><strong>Tip:</strong> First-timers can start with a <strong>Regular Masternode (10,000 KTXC)</strong>. If you hold 40,000+ KTXC, an <strong>Evo Node</strong> saves VPS cost by combining 4 nodes' worth of collateral onto a single server.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Requirements -->
+        <section id="requirements">
+            <h2 class="section-head"><i class="fa fa-check-square-o"></i><span class="lang-ja">2. 準備するもの（チェック）</span><span class="lang-en">2. Requirements</span></h2>
+            <div class="card">
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">手元の PC</span><span class="lang-en">Local PC</span></div>
+                        <div class="kv-val">kotax-qt (v1.0.1)</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">Windows / Linux。<br><strong>10,000 KTXC</strong> または <strong>40,000 KTXC</strong> ＋ 登録手数料用のわずかな KTXC を入れておきます。</span>
+                            <span class="lang-en">Windows / Linux holding <strong>10,000</strong> or <strong>40,000 KTXC</strong> plus a tiny amount for the registration fee.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">VPS サーバー</span><span class="lang-en">VPS Server</span></div>
+                        <div class="kv-val">Ubuntu 22.04+ (64-bit)</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">固定のグローバル IPv4 アドレス付き。24 時間オンラインで動かします。</span>
+                            <span class="lang-en">Must have a static public IPv4 address and stay online 24/7.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">開けるポート</span><span class="lang-en">Open Port</span></div>
+                        <div class="kv-val hl-cyan">34567/tcp ONLY</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">ファイアウォールで開けるのは <strong>34567/tcp だけ</strong>。<br>RPC ポート（34568）は外部に開けません。</span>
+                            <span class="lang-en">Expose <strong>only P2P port 34567/tcp</strong>. Keep RPC port 34568 closed to the internet.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <h3><span class="lang-ja">VPS のファイアウォールで P2P ポートだけ許可する</span><span class="lang-en">Allow Only the P2P Port in the VPS Firewall</span></h3>
+                <div class="code-box">
+                    <code id="cmd-ufw">sudo ufw allow 34567/tcp</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-ufw">Copy</button>
+                </div>
+                <p class="text-muted">
+                    <span class="lang-ja">※ VPS の管理パネル側にもファイアウォール（パケットフィルター）がある場合は、そちらでも <strong>TCP 34567</strong> を許可してください（SSH 用のポートは閉じないようご注意ください）。</span>
+                    <span class="lang-en">* If your VPS provider has a control-panel firewall, also allow <strong>TCP 34567</strong> there (make sure not to lock yourself out of SSH).</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- 3. VPS Node Setup -->
+        <section id="vps">
+            <h2 class="section-head"><i class="fa fa-terminal"></i><span class="lang-ja">3. VPS にノード（kotaxd）をセットアップする</span><span class="lang-en">3. VPS Node Setup (kotaxd)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    まずは VPS にログインし、<a href="https://github.com/ukkeyHG/kotax-core/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases（最新 v1.0.1）</a> から Ubuntu 22.04+ 用アーカイブ（<span class="inline-code">linux64-ubuntu22.tar.gz</span>）と <span class="inline-code">SHA256SUMS.txt</span> をダウンロードして展開します。
+                </p>
+                <p class="lang-en">
+                    Download the latest Ubuntu 22.04+ portable archive from <a href="https://github.com/ukkeyHG/kotax-core/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases (latest v1.0.1)</a>, verify <span class="inline-code">SHA256SUMS.txt</span>, and extract it:
+                </p>
+
+                <div class="code-box">
+                    <code id="cmd-vps-install">mkdir -p ~/kotax-bin ~/.kotaxcore
+tar -xzf kotax-core-v1.0.1-linux64-ubuntu22.tar.gz -C ~/kotax-bin
+chmod +x ~/kotax-bin/kotax*
+~/kotax-bin/kotaxd --version</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-vps-install">Copy</button>
+                </div>
+
+                <p class="text-muted">
+                    <span class="lang-ja">※ ダウンロードしたファイル名が異なる場合は、<span class="inline-code">tar -xzf</span> のファイル名を実際の名前に合わせて置き換えてください。</span>
+                    <span class="lang-en">* Replace the archive filename if a newer release version is listed on the Releases page.</span>
+                </p>
+
+                <h3><span class="lang-ja">設定ファイル（<span class="inline-code">~/.kotaxcore/kotax.conf</span>）を作成する</span><span class="lang-en">Create <span class="inline-code">~/.kotaxcore/kotax.conf</span></span></h3>
+                <p class="lang-ja">
+                    以下の内容を貼り付けて保存します。<strong><span class="inline-code">YOUR_VPS_PUBLIC_IPV4</span></strong> と <strong><span class="inline-code">YOUR_64_CHAR_BLS_PRIVATE_KEY</span></strong> は、次のステップ（登録）で発行する値に書き換えます。
+                </p>
+                <p class="lang-en">
+                    Replace <strong><span class="inline-code">YOUR_VPS_PUBLIC_IPV4</span></strong> with your VPS public IPv4 address and <strong><span class="inline-code">YOUR_64_CHAR_BLS_PRIVATE_KEY</span></strong> with the BLS private key generated in the next step:
+                </p>
+
+                <div class="code-box">
+                    <code id="cmd-kotax-conf">server=1
+daemon=1
+listen=1
+disablewallet=1
+
+# Replace with your VPS public IPv4 and BLS private key from step 4
+externalip=YOUR_VPS_PUBLIC_IPV4
+masternodeblsprivkey=YOUR_64_CHAR_BLS_PRIVATE_KEY
+
+# Optional seed hints
+addnode=dnsseed.ukkey3.space:34567
+addnode=pool.ukkey3.space:34567
+
+dbcache=64</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-kotax-conf">Copy</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">設定行</span><span class="lang-en">Option</span></th>
+                                <th><span class="lang-ja">初心者向けのやさしい意味</span><span class="lang-en">What It Means</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">disablewallet=1</td>
+                                <td><span class="lang-ja">VPS 上で財布（ウォレット）機能を無効化する安全設定です。</span><span class="lang-en">Disables the wallet on the VPS for safety (no coins stored on server).</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">daemon=1 / listen=1</td>
+                                <td><span class="lang-ja">裏側で常時起動し、他のノードからの接続を受け付けます。</span><span class="lang-en">Runs in the background and accepts incoming P2P connections.</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">externalip=...</td>
+                                <td><span class="lang-ja">あなたの VPS のグローバル IPv4 アドレスを書きます。</span><span class="lang-en">Your VPS public IPv4 address so peers can find your node.</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">masternodeblsprivkey=...</td>
+                                <td><span class="lang-ja">次のステップで作る 64 文字の BLS 秘密鍵を書きます（他人には絶対に教えないでください）。</span><span class="lang-en">The 64-character BLS operator private key generated during registration (keep secret).</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">addnode=...</td>
+                                <td><span class="lang-ja">最初の接続先を見つけるための公式シードヒントです。</span><span class="lang-en">Official seed hints to speed up initial peer discovery.</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="callout warn">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>重要（<span class="inline-code">maxmempool</span> に注意）：</strong> メモリ節約のために <span class="inline-code">maxmempool</span> をデフォルト（<strong>300 MB</strong>）より小さく設定しないでください！Dash Core v24 の InstantSend 中継ポリシーチェックに引っかかり、<br><span class="inline-code">Error: Masternode must not use a stricter transaction relay policy than the default... Remove or restore: -maxmempool</span><br>というエラーが出て起動できなくなります。</span>
+                        <span class="lang-en"><strong>IMPORTANT (<span class="inline-code">maxmempool</span>):</strong> Do <strong>not</strong> set <span class="inline-code">maxmempool</span> lower than the default (<strong>300 MB</strong>) on a masternode. Dash Core v24 checks InstantSend relay policy and will refuse to start with:<br><span class="inline-code">Error: Masternode must not use a stricter transaction relay policy than the default... Remove or restore: -maxmempool</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Register -->
+        <section id="register">
+            <h2 class="section-head"><i class="fa fa-magic"></i><span class="lang-ja">4. 手元の kotax-qt から登録する（おすすめ：GUI ウィザード）</span><span class="lang-en">4. Register from Local Qt Wallet (Recommended GUI Wizard)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    初心者の方には、難しいコマンドを打たずに済む <strong>GUI ウィザード</strong> が圧倒的におすすめです。上から順番に進めてください。
+                </p>
+                <p class="lang-en">
+                    For beginners, the built-in <strong>GUI Wizard</strong> inside <span class="inline-code">kotax-qt</span> is the easiest and safest method:
+                </p>
+
+                <div class="step-list">
+                    <div class="step-item">
+                        <div class="step-badge">1</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>kotax-qt（v1.0.1）を開く</strong>：ブロック同期が完了し、担保（10,000 または 40,000 KTXC＋少額の手数料）が入っていることを確認します。</span>
+                            <span class="lang-en"><strong>Open <span class="inline-code">kotax-qt</span> (v1.0.1)</strong> and confirm it is synced and holds the collateral (10,000 or 40,000 KTXC + a small fee).</span>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">2</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>「マスターノード」タブを表示する</strong>：メニューの <strong>設定（Settings）→ オプション（Options）→ 表示（Display）</strong> を開き、<strong>「Show Masternodes Tab（マスターノードタブを表示）」</strong> にチェックを入れます。</span>
+                            <span class="lang-en">Go to <strong>Settings &rarr; Options &rarr; Display</strong> and enable <strong>Show Masternodes Tab</strong>.</span>
+                            <figure class="shot-figure">
+                                <img src="./images/masternode/tab-enable.png" alt="Options Display Show Masternodes Tab" loading="lazy">
+                                <figcaption><span class="lang-ja">オプション画面 →「表示」タブで「マスターノードタブを表示する」にチェック</span><span class="lang-en">Options &rarr; Display &rarr; check "Show Masternodes Tab" (Japanese UI screenshot)</span></figcaption>
+                            </figure>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">3</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>ウィザードを起動する</strong>：<strong>Masternodes</strong> タブを開き、<strong>Register Masternode</strong> をクリックします。</span>
+                            <span class="lang-en">Open the <strong>Masternodes</strong> tab and click <strong>Register Masternode</strong>.</span>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">4</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>種類を選ぶ（Step 1/8）</strong>：<strong>Regular Masternode（10,000 KTXC）</strong> または <strong>Evo Node（40,000 KTXC）</strong> を選びます。</span>
+                            <span class="lang-en"><strong>Select node type (Step 1/8)</strong>: Choose <strong>Regular Masternode (10,000 KTXC)</strong> or <strong>Evo Node (40,000 KTXC)</strong>.</span>
+                            <figure class="shot-figure">
+                                <img src="./images/masternode/step1-type.png" alt="Wizard Step 1/8 Masternode Type" loading="lazy">
+                                <figcaption><span class="lang-ja">ウィザード Step 1/8：マスターノード（10,000 KTXC）または Evo ノード（40,000 KTXC）を選択</span><span class="lang-en">Wizard Step 1/8: Select Regular MN or Evo Node (Japanese UI screenshot)</span></figcaption>
+                            </figure>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">5</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>VPS のアドレスを入力する（Step 3/8）</strong>：<span class="inline-code">YOUR_VPS_PUBLIC_IPV4:34567</span> のように、IP アドレスの後ろに <strong><span class="inline-code">:34567</span></strong> を付けて入力します。</span>
+                            <span class="lang-en"><strong>Enter your VPS address (Step 3/8)</strong>: Enter <span class="inline-code">YOUR_VPS_PUBLIC_IPV4:34567</span> (including the port).</span>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">6</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>キー設定 &amp; BLS キー生成（Step 4/8）〜 登録送信（ProRegTx）</strong>：ウィザード内で新しいオペレーター（BLS）キーペアを生成し、登録トランザクション（<span class="inline-code">ProRegTx</span>）を送信します。</span>
+                            <span class="lang-en"><strong>Keys &amp; BLS generation (Step 4/8) &rarr; send ProRegTx</strong>: Generate a new BLS key pair inside the wizard and send the registration transaction.</span>
+                            <figure class="shot-figure">
+                                <img src="./images/masternode/step4-keys.png" alt="Wizard Step 4/8 Keys and BLS Operator Key" loading="lazy">
+                                <figcaption><span class="lang-ja">ウィザード Step 4/8：オーナー / 投票アドレスと「新しいオペレーターキーを生成する」</span><span class="lang-en">Wizard Step 4/8: Owner/voting addresses &amp; generate new BLS key (Japanese UI screenshot)</span></figcaption>
+                            </figure>
+                            <figure class="shot-figure">
+                                <img src="./images/masternode/step6-fee.png" alt="Wizard Step 6/8 Fee Source" loading="lazy">
+                                <figcaption><span class="lang-ja">ウィザード Step 6/8：手数料の出所（1 アドレス単体で残高が判定されるため要注意！下の比較表を参照）</span><span class="lang-en">Wizard Step 6/8: Fee source (checked per single address — see table below; Japanese UI)</span></figcaption>
+                            </figure>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">7</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>完了画面を確認し、VPS の <span class="inline-code">kotax.conf</span> に貼り付ける</strong>：表示された <span class="inline-code">masternodeblsprivkey=...</span> の行を、VPS の <span class="inline-code">~/.kotaxcore/kotax.conf</span> にコピー＆保存します。</span>
+                            <span class="lang-en"><strong>Check completion &amp; paste into VPS <span class="inline-code">kotax.conf</span></strong>: Copy the generated <span class="inline-code">masternodeblsprivkey=...</span> line into <span class="inline-code">~/.kotaxcore/kotax.conf</span> and save.</span>
+                            <figure class="shot-figure">
+                                <img src="./images/masternode/complete.png" alt="Masternode Registration Complete" loading="lazy">
+                                <figcaption><span class="lang-ja">登録完了画面：ネットワーク送信が完了したら VPS 側の設定＆再起動へ</span><span class="lang-en">Registration complete screen — proceed to VPS restart (Japanese UI screenshot)</span></figcaption>
+                            </figure>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">8</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>VPS の <span class="inline-code">kotaxd</span> を起動（または再起動）する</strong>：以下のコマンドを実行すれば反映されます！</span>
+                            <span class="lang-en">Start (or restart) the VPS daemon with the command below:</span>
+                            <div class="code-box" style="margin-top:8px;">
+                                <code id="cmd-vps-restart">~/kotax-bin/kotax-cli stop
+sleep 3
+~/kotax-bin/kotaxd</code>
+                                <button type="button" class="copy-btn" data-copy-target="cmd-vps-restart">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <details>
+                    <summary><span class="lang-ja">上級者向け：CLI コマンドで手動登録する手順</span><span class="lang-en">Alternative: CLI Manual Registration</span></summary>
+                    <div class="detail-body">
+                        <p>
+                            <span class="lang-ja">VPS 上で BLS キーペアを生成し、ローカルウォレットのコンソールで <span class="inline-code">protx register_fund</span> を実行します。</span>
+                            <span class="lang-en">Generate a BLS key pair on the VPS, then run <span class="inline-code">protx register_fund</span> in your local wallet console:</span>
+                        </p>
+                        <div class="code-box">
+                            <code id="cmd-cli-bls"># On VPS: generate a BLS key pair
+~/kotax-bin/kotax-cli bls generate</code>
+                            <button type="button" class="copy-btn" data-copy-target="cmd-cli-bls">Copy</button>
+                        </div>
+                        <div class="code-box">
+                            <code id="cmd-cli-protx"># On local wallet console (after creating collateral/owner/payout addresses):
+protx register_fund "&lt;collateralAddress&gt;" ["&lt;VPS_IPv4&gt;:34567"] "&lt;ownerAddress&gt;" "&lt;blsPublicKey&gt;" "&lt;ownerAddress&gt;" 0 "&lt;payoutAddress&gt;"</code>
+                            <button type="button" class="copy-btn" data-copy-target="cmd-cli-protx">Copy</button>
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="card">
+                <h3><i class="fa fa-exclamation-circle" style="color:var(--accent-gold); margin-right:6px;"></i><span class="lang-ja">登録ウィザードの重要ポイント（つまずき防止）</span><span class="lang-en">Important Wizard Notes (Avoid Common Traps)</span></h3>
+                <p class="lang-ja">
+                    Qt ウィザードの <strong>Step 2/8（担保の選択）</strong> には 2 つのルートがあり、<strong>Step 6/8（手数料の出所）</strong> の判定ルールが異なります。事前に知っておくとエラーを防げます。
+                </p>
+                <p class="lang-en">
+                    In the Qt wizard, <strong>Step 2/8 (Collateral)</strong> offers two routes, and <strong>Step 6/8 (Fee source)</strong> behaves differently depending on which route you choose:
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">Step 2/8 の選択</span><span class="lang-en">Step 2/8 Option</span></th>
+                                <th><span class="lang-ja">事前準備の条件</span><span class="lang-en">What You Need</span></th>
+                                <th><span class="lang-ja">Step 6/8（手数料）と注意点</span><span class="lang-en">Step 6/8 (Fee) &amp; Gotchas</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong class="hl-cyan"><span class="lang-ja">新しいアドレスへ担保を送る</span><span class="lang-en">Send collateral to a new address</span></strong><br><span class="text-muted mono">isFundCollateral()</span></td>
+                                <td><span class="lang-ja"><strong>1 アドレス単体</strong>に <span class="inline-code">10,000 KTXC</span>（Evo は <span class="inline-code">40,000 KTXC</span>）<strong>＋ 登録手数料</strong>（例：<span class="inline-code">10,001 KTXC</span> 以上）</span><span class="lang-en"><strong>One single address</strong> holding <span class="inline-code">10,000 KTXC</span> (Evo: <span class="inline-code">40,000 KTXC</span>) <strong>+ fee</strong> (e.g. <span class="inline-code">10,001+ KTXC</span>)</span></td>
+                                <td>
+                                    <span class="lang-ja">
+                                        ウォレット合計ではなく<strong>「1 アドレス単体」</strong>で判定されます。<br>
+                                        &bull; ちょうど <span class="inline-code">10,000.00000000 KTXC</span> のアドレスも候補に出ますが、最後に <span class="inline-code">The preselected coins total amount does not cover the transaction target</span> エラーになります。<br>
+                                        &bull; 報酬が複数アドレスに分散しているとプルダウンが空になるため、<strong>1 アドレスに集約</strong>してから進んでください。
+                                    </span>
+                                    <span class="lang-en">
+                                        Checked per <strong>single address</strong> (not total wallet balance).<br>
+                                        &bull; An address with exactly <span class="inline-code">10,000.00000000 KTXC</span> still appears in the dropdown, but fails at the final step with <span class="inline-code">The preselected coins total amount does not cover the transaction target</span>.<br>
+                                        &bull; If coins are split across multiple addresses, the dropdown appears empty — <strong>consolidate into 1 address</strong> first.
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong class="hl-emerald"><span class="lang-ja">既存の担保アウトプットを使用する</span><span class="lang-en">Use existing collateral output</span></strong><br><span class="text-muted mono">m_col_wallet</span> <span class="text-muted"><span class="lang-ja">（王道）</span><span class="lang-en">(Recommended)</span></span></td>
+                                <td><span class="lang-ja">事前に<strong>ちょうど <span class="inline-code">10,000.00000000 KTXC</span></strong>（Evo は <span class="inline-code">40,000.00000000 KTXC</span>、<strong>15 確認以上</strong>）の送金を作成しておく</span><span class="lang-en">Pre-send <strong>exactly <span class="inline-code">10,000.00000000 KTXC</span></strong> (Evo: <span class="inline-code">40,000.00000000 KTXC</span>, <strong>15+ confirmations</strong>)</span></td>
+                                <td><span class="lang-ja">担保 UTXO は Step 6/8 で自動除外されます。手数料用に<strong>別のプラス残高アドレス</strong>を選んでください。</span><span class="lang-en">The collateral UTXO is automatically excluded in Step 6/8. Select <strong>another address with a positive balance</strong> to pay the registration fee.</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="shot-grid">
+                    <figure class="shot-figure">
+                        <img src="./images/masternode/step2-collateral-new.png" alt="Wizard Step 2/8 Send collateral to a new address" loading="lazy">
+                        <figcaption><span class="lang-ja"><strong>ルート A（Step 2/8）</strong>：新しいアドレスに担保を送る（<span class="inline-code">isFundCollateral()</span>）</span><span class="lang-en"><strong>Route A (Step 2/8)</strong>: Send collateral to a new address (Japanese UI)</span></figcaption>
+                    </figure>
+                    <figure class="shot-figure">
+                        <img src="./images/masternode/step2-collateral-existing.png" alt="Wizard Step 2/8 Use existing collateral output" loading="lazy">
+                        <figcaption><span class="lang-ja"><strong>ルート B（Step 2/8・王道）</strong>：既存の担保アウトプットを使用（<span class="inline-code">m_col_wallet</span>）</span><span class="lang-en"><strong>Route B (Step 2/8)</strong>: Use existing collateral output (Japanese UI)</span></figcaption>
+                    </figure>
+                </div>
+
+                <h3><span class="lang-ja">アドレス重複の禁止ルール（ソース確認済み）</span><span class="lang-en">Address Uniqueness Rules</span></h3>
+                <p class="lang-ja">
+                    同じアドレスを使い回すとエラーになります。迷ったときは<strong>すべて別のアドレス</strong>を用意してください（各役割を分けておくと安全です）。
+                </p>
+                <p class="lang-en">
+                    Reusing addresses across roles is not allowed. When in doubt, use a <strong>distinct address for each role</strong>:
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">役割</span><span class="lang-en">Role</span></th>
+                                <th><span class="lang-ja">重複してはいけない相手</span><span class="lang-en">Must Be Different From</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">owner / voting</td>
+                                <td><span class="lang-ja"><span class="inline-code">collateral</span>（担保アドレス）と<strong>別アドレス必須</strong></span><span class="lang-en">Must differ from <span class="inline-code">collateral</span></span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-gold">payout</td>
+                                <td><span class="lang-ja"><span class="inline-code">owner</span> / <span class="inline-code">voting</span> / <span class="inline-code">collateral</span> の<strong>いずれとも別アドレス必須</strong></span><span class="lang-en">Must differ from <span class="inline-code">owner</span>, <span class="inline-code">voting</span>, and <span class="inline-code">collateral</span></span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Verification -->
+        <section id="verify">
+            <h2 class="section-head"><i class="fa fa-heartbeat"></i><span class="lang-ja">5. ちゃんと動いているか確認しよう</span><span class="lang-en">5. Verification</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    登録して少し待ったら、VPS で以下の 4 つのコマンドを打って健康状態を確認します。
+                </p>
+                <p class="lang-en">
+                    Run these four commands on your VPS to verify that your node is synced and properly registered:
+                </p>
+
+                <div class="code-box">
+                    <code id="cmd-verify">~/kotax-bin/kotax-cli getconnectioncount
+~/kotax-bin/kotax-cli getblockcount
+~/kotax-bin/kotax-cli masternode status
+~/kotax-bin/kotax-cli protx list registered true</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-verify">Copy</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">コマンド</span><span class="lang-en">Command</span></th>
+                                <th><span class="lang-ja">正常なときの目安</span><span class="lang-en">What "Healthy" Looks Like</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">getconnectioncount</td>
+                                <td><span class="lang-ja"><strong>1 以上</strong> の数字が出ていれば、他のノードと通信できています。</span><span class="lang-en"><strong>1 or higher</strong> means you are connected to the P2P network.</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">getblockcount</td>
+                                <td><span class="lang-ja"><a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">エクスプローラー</a> の最新ブロック高と一致していれば同期完了です。</span><span class="lang-en">Matches the latest block height on the <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a>.</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">masternode status</td>
+                                <td><span class="lang-ja">ノードの現在の状態が表示されます（直後の <span class="inline-code">WAITING_FOR_PROTX</span> は下の FAQ を確認）。</span><span class="lang-en">Shows live status (if <span class="inline-code">WAITING_FOR_PROTX</span> appears briefly, see FAQ below).</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">protx list registered true</td>
+                                <td><span class="lang-ja">一覧に自分のノードがあり、<strong><span class="inline-code">PoSePenalty: 0</span></strong>・<strong><span class="inline-code">PoSeBanHeight: -1</span></strong> なら元気に稼働中です！</span><span class="lang-en">Your node appears with <strong><span class="inline-code">PoSePenalty: 0</span></strong> and <strong><span class="inline-code">PoSeBanHeight: -1</span></strong>.</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Beginner FAQ -->
+        <section id="faq">
+            <h2 class="section-head"><i class="fa fa-question-circle"></i><span class="lang-ja">6. よくある疑問・つまずきポイント（故障ではない正常挙動）</span><span class="lang-en">6. Common Questions &amp; Normal Behavior</span></h2>
+            <div class="card">
+                <details open>
+                    <summary><span class="lang-ja"><span class="inline-code">WAITING_FOR_PROTX</span> が表示されたまま 10 分くらい進みません</span><span class="lang-en">It stays on <span class="inline-code">WAITING_FOR_PROTX</span> for ~10 minutes right after registering</span></summary>
+                    <div class="detail-body">
+                        <span class="lang-ja"><strong>故障ではなく正常な動作です！</strong> InstantSend が有効な状態でマスターノードが 3 台未満（LLMQ Quorum 未成立）の場合、InstantSend ロックが付かないトランザクションは <span class="inline-code">WAIT_FOR_ISLOCK_TIMEOUT</span>（約 10 分）待ってからブロックに取り込まれる仕様です。少し待てば自動で反映されます。</span>
+                        <span class="lang-en"><strong>This is normal.</strong> When InstantSend is enabled and fewer than 3 masternodes exist (no LLMQ quorum yet), transactions without an InstantSend lock wait <span class="inline-code">WAIT_FOR_ISLOCK_TIMEOUT</span> (~10 minutes) before being included in a block template. Seeing <span class="inline-code">WAITING_FOR_PROTX</span> briefly after sending <span class="inline-code">ProRegTx</span> is expected.</span>
+                    </div>
+                </details>
+
+                <details>
+                    <summary><span class="lang-ja">Block 1〜1,000 の猶予期間なのに <span class="inline-code">Last Paid</span> や <span class="inline-code">Next Payment</span> が動きます</span><span class="lang-en">Why do <span class="inline-code">Last Paid</span> / <span class="inline-code">Next Payment</span> update during blocks 1–1,000?</span></summary>
+                    <div class="detail-body">
+                        <span class="lang-ja">DIP3 のローテーション順だけが毎ブロック回っているためです。実際の送金額（報酬）だけが Block 1〜1,000 の間 0 KTXC でスキップされ、<strong>Block 1,001 から自動で 20 KTXC の支払いが始まります</strong>。</span>
+                        <span class="lang-en">The DIP3 rotation height updates every block while actual payouts remain 0 KTXC during blocks 1–1,000. Real payouts begin automatically at <strong>block 1,001</strong>.</span>
+                    </div>
+                </details>
+
+                <details>
+                    <summary><span class="lang-ja">ログに <span class="inline-code">InitNewQuorum ... quorum initialization failed</span> が出ます</span><span class="lang-en">Logs show <span class="inline-code">InitNewQuorum ... quorum initialization failed</span></span></summary>
+                    <div class="detail-body">
+                        <span class="lang-ja">ネットワーク全体のマスターノードが 3 台未満で、Quorum（合意グループ）の最小人数に満たない間に出る正常なログです。3 台以上揃えば自然と消えます。</span>
+                        <span class="lang-en">This is normal while fewer than 3 active masternodes exist to form a quorum. It clears automatically once 3+ nodes are online.</span>
+                    </div>
+                </details>
+
+                <details>
+                    <summary><span class="lang-ja">ウィザードの Step 6/8 が空になる・<span class="inline-code">The preselected coins total amount...</span> とエラーが出ます</span><span class="lang-en">Step 6/8 dropdown is empty or fails with <span class="inline-code">The preselected coins total amount...</span></span></summary>
+                    <div class="detail-body">
+                        <span class="lang-ja"><strong>Step 6/8 はウォレット合計ではなく「1 アドレス単体」の残高で判定されます。</strong> 「新しいアドレスへ担保を送る」ルート（<span class="inline-code">isFundCollateral()</span>）では、手数料が判定式に含まれていないため、ちょうど <span class="inline-code">10,000.00000000 KTXC</span> のアドレスを選ぶと最後にこのエラーになります。<strong>1 アドレスに <span class="inline-code">10,001 KTXC</span> 以上（Evo は <span class="inline-code">40,001 KTXC</span> 以上）</strong>を集約してから進むか、既存の担保（ちょうど 10,000 / 15 確認以上）＋別の手数料用アドレスを使う王道ルートをご利用ください。</span>
+                        <span class="lang-en"><strong>Step 6/8 checks a single address balance, not your total wallet balance.</strong> In the "send collateral to a new address" route (<span class="inline-code">isFundCollateral()</span>), the minimum-balance check excludes the fee, so picking an address with exactly <span class="inline-code">10,000.00000000 KTXC</span> fails at the final step. Consolidate <strong><span class="inline-code">10,001+ KTXC</span> (Evo: <span class="inline-code">40,001+ KTXC</span>) into one address</strong>, or pre-send an exact collateral output (15+ confirmations) and select a separate address for fees.</span>
+                    </div>
+                </details>
+
+                <details>
+                    <summary><span class="lang-ja">Regular MN（10,000）から Evo Node（40,000）に変更できますか？</span><span class="lang-en">Can I upgrade from a Regular MN (10,000) to an Evo Node (40,000)?</span></summary>
+                    <div class="detail-body">
+                        <span class="lang-ja">はい。担保の 10,000 KTXC を別の自分のアドレスへ送金すると旧 Regular MN が自動解除されます。その後、40,000 KTXC をまとめて Evo Node として新しく登録（<span class="inline-code">ProRegTx</span>）できます。</span>
+                        <span class="lang-en">Yes. Spending the 10,000 KTXC collateral automatically retires the old Regular MN, after which you can register a new Evo Node using 40,000 KTXC.</span>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- 7. Security Checklist -->
+        <section id="security">
+            <h2 class="section-head"><i class="fa fa-lock"></i><span class="lang-ja">7. さいごに：セキュリティチェックリスト</span><span class="lang-en">7. Security Checklist</span></h2>
+            <div class="card">
+                <ul class="checklist">
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">VPS に担保コインを入れず、必ず <strong><span class="inline-code">disablewallet=1</span></strong> で動かしている</span><span class="lang-en">Never store collateral coins on the VPS (<span class="inline-code">disablewallet=1</span>).</span></span>
+                    </li>
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja"><strong><span class="inline-code">masternodeblsprivkey</span></strong> やウォレットバックアップを他人・SNS に公開していない</span><span class="lang-en">Never share your <span class="inline-code">masternodeblsprivkey</span> or wallet backup publicly.</span></span>
+                    </li>
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">ファイアウォールで開けているのは <strong><span class="inline-code">34567/tcp</span> だけ</strong>（RPC <span class="inline-code">34568</span> は非公開）</span><span class="lang-en">Only expose <span class="inline-code">34567/tcp</span> on the firewall; never expose RPC (<span class="inline-code">34568</span>).</span></span>
+                    </li>
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">担保の受け取りと MN 登録が終わったら、手元の <strong><span class="inline-code">wallet.dat</span> をオフラインでバックアップ</strong> した</span><span class="lang-en">Always back up your local Qt <span class="inline-code">wallet.dat</span> offline after receiving collateral and registering the MN.</span></span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech Docs</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
