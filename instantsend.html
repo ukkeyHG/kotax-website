@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, InstantSend, LLMQ, ChainLocks, Dash Core v24, DIP0024, BLS, Quorum">
+    <meta name="description" content="How InstantSend works in KotaX Core (KTXC): beginner overview, 2-stage BLS locking flow, real LLMQ_TEST_INSTANTSEND parameters, the 10-minute WAIT_FOR_ISLOCK_TIMEOUT rule, and ChainLocks comparison.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>InstantSend Guide — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(34, 211, 238, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(78, 168, 133, 0.11), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.08);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 32px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-emerald);
+            background: var(--accent-emerald-soft);
+            border: 1px solid rgba(78, 168, 133, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            line-height: 1.75;
+            max-width: 800px;
+        }
+
+        section { margin-bottom: 34px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card + .card { margin-top: 16px; }
+
+        .card h3 {
+            margin: 20px 0 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card h3:first-child { margin-top: 0; }
+
+        .card p {
+            margin: 0 0 10px;
+            font-size: 0.92rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+
+        .card ul {
+            margin: 8px 0 10px;
+            padding-left: 20px;
+            font-size: 0.9rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.22);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.83em;
+            color: var(--accent-cyan);
+        }
+
+        /* Pipeline flow */
+        .pipeline {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 16px 0 18px;
+        }
+
+        .pipe-step {
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+            line-height: 1.4;
+        }
+
+        .pipe-step.gold {
+            border-color: rgba(207, 163, 85, 0.42);
+            background: var(--accent-gold-soft);
+            color: var(--accent-gold);
+        }
+
+        .pipe-step.green {
+            border-color: rgba(78, 168, 133, 0.42);
+            background: var(--accent-emerald-soft);
+            color: var(--accent-emerald);
+        }
+
+        .pipe-arrow {
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+        }
+
+        /* KV Grid */
+        .kv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .kv-tile {
+            background: rgba(10, 16, 30, 0.58);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .kv-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .kv-val {
+            font-family: var(--font-mono);
+            font-size: 0.94rem;
+            font-weight: 600;
+            color: var(--text-bright);
+        }
+
+        .kv-sub {
+            margin-top: 5px;
+            font-size: 0.81rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        /* Code boxes */
+        .code-box {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin: 10px 0;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px 13px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            vertical-align: top;
+            line-height: 1.6;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+        .hl-emerald { color: var(--accent-emerald); font-weight: 600; }
+
+        /* Callouts */
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            background: rgba(78, 168, 133, 0.09);
+            border: 1px solid rgba(78, 168, 133, 0.32);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+            margin-top: 14px;
+            font-size: 0.87rem;
+            color: var(--text-primary);
+            line-height: 1.68;
+        }
+
+        .callout i.fa { color: var(--accent-emerald); margin-top: 3px; flex: 0 0 auto; }
+
+        .callout.warn {
+            background: var(--accent-gold-soft);
+            border-color: rgba(207, 163, 85, 0.42);
+        }
+
+        .callout.warn i.fa { color: var(--accent-gold); }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.81rem; }
+
+        @media (max-width: 680px) {
+            .page-hero { padding: 24px 20px; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><i class="fa fa-home"></i> <span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="#intro"><span class="lang-ja">概要</span><span class="lang-en">Overview</span></a></li>
+                    <li><a href="#flow"><span class="lang-ja">ロックの流れ</span><span class="lang-en">Flow</span></a></li>
+                    <li><a href="#params"><span class="lang-ja">Quorum 設定</span><span class="lang-en">Quorum</span></a></li>
+                    <li><a href="#timeout"><span class="lang-ja">10分待ち</span><span class="lang-en">10m Wait</span></a></li>
+                    <li><a href="#chainlocks">ChainLocks</a></li>
+                    <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
+                    <li><a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-bolt"></i> DIP0024 &middot; LLMQ Transaction Locking</div>
+            <h1><span class="lang-ja">InstantSend（インスタントセンド）解説</span><span class="lang-en">InstantSend Deep-Dive</span></h1>
+            <p class="lang-ja">
+                KotaX Core（<strong>KTXC</strong>）はブロック間隔が <strong>3 分</strong> ですが、マスターノードの合意グループ（<strong>LLMQ Quorum</strong>）が送金に素早く「仮確定の鍵（<strong>InstantSendLock</strong>）」をかけることで、ブロック承認を待たずに二重支払いを防げる仕組みを備えています。このページでは初心者向けのイメージから、実際のソースコード値、そして「なぜ 10 分待ち（<span class="inline-code">WAITING_FOR_PROTX</span>）が起きるのか」までまとめて解説します。
+            </p>
+            <p class="lang-en">
+                Although KotaX Core (<strong>KTXC</strong>) targets <strong>3-minute blocks</strong>, its masternode quorums (<strong>LLMQ</strong>) can cryptographically lock transactions via <strong>InstantSendLock</strong> before a block is mined, preventing double-spends within seconds. This page covers the concept, exact source-code parameters, and why the 10-minute <span class="inline-code">WAITING_FOR_PROTX</span> wait happens on small networks.
+            </p>
+        </section>
+
+        <!-- 0. Simple Intro -->
+        <section id="intro">
+            <h2 class="section-head"><i class="fa fa-lightbulb-o"></i><span class="lang-ja">0. まずは超やさしく：InstantSend って何？</span><span class="lang-en">0. Simple Explanation: What Is InstantSend?</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    通常のブロックチェーン送金は、マイナーが次のブロックを掘るまで（KotaX Core では平均 3 分）確定しません。そのため、同じコインを同時に 2 か所へ送ろうとする <strong>「二重支払い（Double Spend）」</strong> のリスクがあります。
+                </p>
+                <p class="lang-en">
+                    In a standard PoW blockchain, transactions wait for the next mined block (~3 minutes in KotaX Core) to become final, leaving a short window for <strong>double-spend</strong> attempts.
+                </p>
+                <p class="lang-ja">
+                    <strong>InstantSend</strong> は、マイニングを待つ代わりに <strong>選ばれたマスターノード数台（Quorum）が「このコインは確かにこの送金に使われました」と署名してロックする</strong> 仕組みです。一度ロック（<span class="inline-code">islock</span>）が付くと、同じコインを使おうとする別の送金はネットワーク全体で拒否されます。
+                </p>
+                <p class="lang-en">
+                    <strong>InstantSend</strong> asks a small committee of masternodes (a <strong>quorum</strong>) to sign and lock the transaction's inputs immediately. Once an <strong><span class="inline-code">islock</span></strong> is created, any conflicting spend using the same coins is rejected by the network.
+                </p>
+
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">ひとことで</span><span class="lang-en">In One Line</span></div>
+                        <div class="kv-val"><span class="lang-ja">ブロック前の「予約ロック」</span><span class="lang-en">Pre-Block Lock</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">マイニングされる前に、マスターノードたちが「先着 1 名だけ有効！」のハンコを押します。</span>
+                            <span class="lang-en">Before a block is mined, masternodes stamp the first valid spend as locked.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">使っている技術</span><span class="lang-en">Core Tech</span></div>
+                        <div class="kv-val">LLMQ + BLS</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">複数のマスターノードが別々に署名した断片を、<strong>1 本の短い署名</strong>に合成（集約）できます。</span>
+                            <span class="lang-en">Threshold signatures from multiple nodes aggregate into one compact BLS signature.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">有効になる条件</span><span class="lang-en">Activation</span></div>
+                        <div class="kv-val">SPORK_2 + Quorum</div>
+                        <div class="kv-sub">
+                            <span class="lang-ja"><span class="inline-code">SPORK_2_INSTANTSEND_ENABLED</span> が有効、かつ Quorum を組めるだけの MN が稼働している必要があります。</span>
+                            <span class="lang-en">Requires <span class="inline-code">SPORK_2_INSTANTSEND_ENABLED</span> active and enough masternodes to form a quorum.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label"><span class="lang-ja">追加手数料</span><span class="lang-en">Extra Fee</span></div>
+                        <div class="kv-val hl-emerald"><span class="lang-ja">不要（自動）</span><span class="lang-en">None (Automatic)</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">DIP0024 世代では特別な設定をしなくても、通常の送金トランザクションが自動で対象になります。</span>
+                            <span class="lang-en">Under DIP0024, standard transactions are automatically eligible with no special opt-in fee.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. 2-Stage Locking Flow -->
+        <section id="flow">
+            <h2 class="section-head"><i class="fa fa-sitemap"></i><span class="lang-ja">1. 内部の仕組み：2 段階 BLS ロックの流れ</span><span class="lang-en">1. How It Works: Two-Stage BLS Locking Flow</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    <span class="inline-code">src/instantsend/signing.cpp</span> を追うと、InstantSend は次の <strong>2 段階の閾値署名</strong> でロックを完成させていることが分かります。
+                </p>
+                <p class="lang-en">
+                    In <span class="inline-code">src/instantsend/signing.cpp</span>, InstantSend finalizes a lock through a <strong>two-stage threshold signing</strong> pipeline:
+                </p>
+
+                <div class="pipeline" aria-label="InstantSend Pipeline">
+                    <span class="pipe-step">1. <span class="lang-ja">送金 TX 到着</span><span class="lang-en">TX Arrives</span></span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step">2. <span class="lang-ja">各入力（outpoint）を署名</span><span class="lang-en">Sign Each Input</span></span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step gold">3. <span class="lang-ja">2/3 到達で入力ロック復元</span><span class="lang-en">2/3 Threshold Reached</span></span>
+                    <span class="pipe-arrow">&rarr;</span>
+                    <span class="pipe-step green">4. <span class="lang-ja">InstantSendLock 完成・伝播</span><span class="lang-en">Broadcast islock</span></span>
+                </div>
+
+                <ul>
+                    <li>
+                        <span class="lang-ja"><strong>Stage 1（入力ごとのロック）</strong>：Quorum メンバーがトランザクションの使う各入力（<span class="inline-code">COutPoint</span>）に対して署名シェアを出し合い、<span class="inline-code">HandleNewInputLockRecoveredSig</span> で入力ごとのロック署名を復元します。</span>
+                        <span class="lang-en"><strong>Stage 1 (Input locks)</strong>: Quorum members sign each input (<span class="inline-code">COutPoint</span>) and recover a threshold signature per input via <span class="inline-code">HandleNewInputLockRecoveredSig</span>.</span>
+                    </li>
+                    <li>
+                        <span class="lang-ja"><strong>Stage 2（<span class="inline-code">InstantSendLock</span> 全体の署名）</strong>：すべての入力ロックが揃うと、<span class="inline-code">TrySignInstantSendLock</span> がトランザクション全体に対する BLS 署名を復元し、<span class="inline-code">islock</span> メッセージとして P2P ネットワークに広げます。</span>
+                        <span class="lang-en"><strong>Stage 2 (Final <span class="inline-code">InstantSendLock</span>)</strong>: Once every input is locked, <span class="inline-code">TrySignInstantSendLock</span> produces the final BLS-signed <span class="inline-code">islock</span> message and relays it over P2P.</span>
+                    </li>
+                    <li>
+                        <span class="lang-ja"><strong>対象になるトランザクション</strong>：通常の送金だけでなく、マスターノード登録（<span class="inline-code">ProRegTx</span>）などの特別トランザクション（<span class="inline-code">IsProviderTx</span>）も対象になります。</span>
+                        <span class="lang-en"><strong>Eligible transactions</strong>: Both regular payments and provider special transactions (e.g. <span class="inline-code">ProRegTx</span> via <span class="inline-code">IsProviderTx</span>) are eligible for locking.</span>
+                    </li>
+                </ul>
+
+                <h3><span class="lang-ja"><span class="inline-code">InstantSendLock</span> のデータ構造（<span class="inline-code">src/instantsend/lock.h</span>）</span><span class="lang-en"><span class="inline-code">InstantSendLock</span> Data Structure (<span class="inline-code">src/instantsend/lock.h</span>)</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">フィールド</span><span class="lang-en">Field</span></th>
+                                <th><span class="lang-ja">型</span><span class="lang-en">Type</span></th>
+                                <th><span class="lang-ja">役割</span><span class="lang-en">Purpose</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">nVersion</td>
+                                <td class="mono">uint8_t</td>
+                                <td><span class="lang-ja">ロック形式のバージョン（現在 <span class="inline-code">1</span>）</span><span class="lang-en">Format version (currently <span class="inline-code">1</span>)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">inputs</td>
+                                <td class="mono">std::vector&lt;COutPoint&gt;</td>
+                                <td><span class="lang-ja">ロック対象の入力一覧（上限 <span class="inline-code">MaxBlockSize() / 41</span> 件）</span><span class="lang-en">Locked outpoints (capped at <span class="inline-code">MaxBlockSize() / 41</span>)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">txid</td>
+                                <td class="mono">uint256</td>
+                                <td><span class="lang-ja">ロックするトランザクションの ID</span><span class="lang-en">Transaction ID bound by this lock</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">cycleHash</td>
+                                <td class="mono">uint256</td>
+                                <td><span class="lang-ja">どの DIP0024 Quorum サイクルに属するかの識別子</span><span class="lang-en">Identifier of the DIP0024 quorum cycle</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-gold">sig</td>
+                                <td class="mono">CBLSLazySignature</td>
+                                <td><span class="lang-ja">Quorum メンバーの署名を 1 本に集約した BLS 署名</span><span class="lang-en">Aggregated BLS threshold signature from the quorum</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Real LLMQ Parameters -->
+        <section id="params">
+            <h2 class="section-head"><i class="fa fa-sliders"></i><span class="lang-ja">2. KotaX Core の Quorum 設定（実ソース値）</span><span class="lang-en">2. KotaX Core Quorum Parameters (From Source)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    KotaX Core は小規模ネットワークでも無理なく動くよう、Mainnet で <strong><span class="inline-code">LLMQ_TEST_INSTANTSEND</span></strong>（type <span class="inline-code">104</span>）を採用しています（<span class="inline-code">src/chainparams.cpp</span> / <span class="inline-code">src/llmq/params.h</span>）。
+                </p>
+                <p class="lang-en">
+                    To remain practical on a smaller network, KotaX Core Mainnet uses <strong><span class="inline-code">LLMQ_TEST_INSTANTSEND</span></strong> (type <span class="inline-code">104</span>) defined in <span class="inline-code">src/chainparams.cpp</span> and <span class="inline-code">src/llmq/params.h</span>:
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">パラメータ</span><span class="lang-en">Parameter</span></th>
+                                <th><span class="lang-ja">実値</span><span class="lang-en">Value</span></th>
+                                <th><span class="lang-ja">意味</span><span class="lang-en">Meaning</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">DIP0024Height / V20Height</td>
+                                <td class="mono">2</td>
+                                <td><span class="lang-ja">Mainnet の Block 2 から有効化</span><span class="lang-en">Activated on Mainnet starting at block 2</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">llmqTypeDIP0024InstantSend</td>
+                                <td class="mono">LLMQ_TEST_INSTANTSEND</td>
+                                <td><span class="lang-ja">InstantSend 専用の小規模 Quorum 設定</span><span class="lang-en">Small-network quorum profile dedicated to InstantSend</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">size</td>
+                                <td class="mono"><strong>3</strong></td>
+                                <td><span class="lang-ja">1 つの Quorum に参加するマスターノード数</span><span class="lang-en">Masternodes per quorum</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">minSize</td>
+                                <td class="mono"><strong>2</strong></td>
+                                <td><span class="lang-ja">Quorum 成立に必要な最小ノード数</span><span class="lang-en">Minimum members required to form a valid quorum</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-gold">threshold</td>
+                                <td class="mono"><strong>2</strong> (66%)</td>
+                                <td><span class="lang-ja">ロック署名を有効にするのに必要な賛成数（3 台のうち 2 台）</span><span class="lang-en">Signatures needed to create a valid lock (2 of 3)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">dkgInterval</td>
+                                <td class="mono">24 <span class="text-muted">blocks</span></td>
+                                <td><span class="lang-ja">Quorum を組み直す間隔（3 分ブロック換算で約 72 分）</span><span class="lang-en">Blocks between DKG cycles (~72 min at 3-min blocks)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">signingActiveQuorumCount</td>
+                                <td class="mono">2</td>
+                                <td><span class="lang-ja">同時に署名へ利用できるアクティブ Quorum 数</span><span class="lang-en">Number of active quorums kept ready for signing</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="callout">
+                    <i class="fa fa-info-circle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>補足（<span class="inline-code">dkgInterval = 24</span> のコメントについて）：</strong> Dash Core 由来のソースコメントには <span class="inline-code">one DKG per hour</span>（2.5 分 × 24 = 60 分）と書かれていますが、KotaX Core は <strong>3 分ブロック</strong> のため、実際の平均周期は <strong>約 72 分</strong> になります。</span>
+                        <span class="lang-en"><strong>Note on <span class="inline-code">dkgInterval = 24</span>:</strong> The upstream Dash comment says <span class="inline-code">one DKG per hour</span> (assuming 2.5-min blocks), so with KotaX Core's <strong>3-minute blocks</strong> the average cycle is <strong>~72 minutes</strong>.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 10-minute Wait -->
+        <section id="timeout">
+            <h2 class="section-head"><i class="fa fa-clock-o"></i><span class="lang-ja">3. なぜ「10 分待ち（<span class="inline-code">WAITING_FOR_PROTX</span>）」が起きるの？</span><span class="lang-en">3. Why Does the 10-Minute Wait (<span class="inline-code">WAITING_FOR_PROTX</span>) Happen?</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    マスターノードを登録した直後などに <strong>約 10 分ほどブロックに入らない</strong> 現象は、故障ではなく <strong>マイニング処理（ブロックテンプレート作成）の安全設計</strong> です。実コードでは以下の 2 か所が連携しています。
+                </p>
+                <p class="lang-en">
+                    Seeing a transaction (such as <span class="inline-code">ProRegTx</span>) wait ~10 minutes before mining is <strong>not a bug</strong> — it is intentional safety logic in Dash Core v24's block-template builder across two source files:
+                </p>
+
+                <div class="code-box">
+                    <code id="code-miner">// src/node/miner.cpp
+if (!m_chain_helper.IsInstantSendEnabled() || m_chain_helper.IsInstantSendLocked(txid)) {
+    continue;
+}
+if (!it-&gt;GetTx().vin.empty() &amp;&amp; !m_clhandler.IsTxSafeForMining(txid)) {
+    return false;
+}</code>
+                    <button type="button" class="copy-btn" data-copy-target="code-miner">Copy</button>
+                </div>
+
+                <div class="code-box">
+                    <code id="code-timeout">// src/chainlock/handler.cpp
+static constexpr auto WAIT_FOR_ISLOCK_TIMEOUT{10min};
+
+bool ChainlockHandler::IsTxSafeForMining(const uint256&amp; txid) const {
+    ...
+    return tx_age &gt;= WAIT_FOR_ISLOCK_TIMEOUT;
+}</code>
+                    <button type="button" class="copy-btn" data-copy-target="code-timeout">Copy</button>
+                </div>
+
+                <p class="lang-ja">
+                    つまり、<strong>「InstantSend が有効なのに、まだロックが付いていない取引は、受信から 10 分経過するまでマイナーのブロック候補に入れない」</strong> という動きをします。立ち上げ初期でマスターノードが 3 台未満（Quorum 未成立）の間は <span class="inline-code">islock</span> が作られないため、送信した取引が 10 分後にまとめてブロックに取り込まれます。
+                </p>
+                <p class="lang-en">
+                    In plain English: when InstantSend is active, any transaction without an <span class="inline-code">islock</span> is held back from block templates until <strong>10 minutes</strong> have passed since it was first seen. While fewer than 3 masternodes exist (no quorum yet), no lock is created, so the transaction mines automatically right after the 10-minute mark.
+                </p>
+
+                <div class="callout warn">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    <div>
+                        <span class="lang-ja"><strong><span class="inline-code">maxmempool</span> を 300 MB 未満に下げてはいけない理由：</strong> InstantSend を正しく中継するには、全マスターノードが同じ基準で未確認トランザクション（mempool）を保持できる必要があります。そのため <span class="inline-code">kotaxd</span> は起動時に中継ポリシーを検査し、厳しい制限があると起動を拒否します。詳しくは <a href="./masternode.html#vps">マスターノード構築ガイド</a> をご覧ください。</span>
+                        <span class="lang-en"><strong>Why <span class="inline-code">maxmempool</span> must stay at 300 MB+:</strong> Masternodes need consistent mempool capacity to relay and lock InstantSend transactions reliably. <span class="inline-code">kotaxd</span> refuses to start if <span class="inline-code">maxmempool</span> is lowered below default. See the <a href="./masternode.html#vps">Masternode Setup Guide</a> for details.</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Comparison with ChainLocks -->
+        <section id="chainlocks">
+            <h2 class="section-head"><i class="fa fa-shield"></i><span class="lang-ja">4. InstantSend と ChainLocks の違い</span><span class="lang-en">4. InstantSend vs. ChainLocks</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    KotaX Core では、<strong>InstantSend</strong>（送金単位のロック）と <strong>ChainLocks</strong>（ブロック単位のロック）の 2 つが組み合わさってセキュリティを高めます。
+                </p>
+                <p class="lang-en">
+                    KotaX Core pairs <strong>InstantSend</strong> (transaction-level locking) with <strong>ChainLocks</strong> (block-level finality):
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">項目</span><span class="lang-en">Feature</span></th>
+                                <th class="hl-cyan">InstantSend</th>
+                                <th class="hl-gold">ChainLocks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="lang-ja">ロックする対象</span><span class="lang-en">Locks</span></td>
+                                <td><span class="lang-ja">個別のトランザクション（<span class="inline-code">txid</span> / 入力）</span><span class="lang-en">Individual transactions (<span class="inline-code">txid</span> / inputs)</span></td>
+                                <td><span class="lang-ja">マイニング済みのブロック全体</span><span class="lang-en">Entire mined blocks</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">主な目的</span><span class="lang-en">Primary Goal</span></td>
+                                <td><span class="lang-ja">ブロック承認前の二重支払い防止・高速決済</span><span class="lang-en">Prevent double-spends before mining</span></td>
+                                <td><span class="lang-ja">51% 攻撃やチェーン巻き戻し（reorg）の防止</span><span class="lang-en">Prevent 51% attacks &amp; deep chain reorganizations</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">Mainnet Quorum</span><span class="lang-en">Mainnet Quorum</span></td>
+                                <td class="mono">LLMQ_TEST_INSTANTSEND (3/2/2)</td>
+                                <td class="mono">LLMQ_TEST</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">ブロック確定後</span><span class="lang-en">After Confirmation</span></td>
+                                <td><span class="lang-ja">ChainLock 済みブロックに入ると役割を終了し DB から整理（<span class="inline-code">RemoveConfirmedInstantSendLocks</span>）</span><span class="lang-en">Archived &amp; cleaned up once mined in a ChainLocked block</span></td>
+                                <td><span class="lang-ja">以降そのブロックより前の履歴を不可逆化</span><span class="lang-en">Permanently locks history at that height</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./masternode.html"><span class="lang-ja">マスターノードガイド</span><span class="lang-en">MN Guide</span></a> &middot;
+            <a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech Docs</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

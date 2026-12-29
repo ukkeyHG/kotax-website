@@ -472,6 +472,7 @@
                     <li><a href="#rescue">DGW v3</a></li>
                     <li><a href="#genesis">Genesis</a></li>
                     <li><a href="#consensus"><span class="lang-ja">コンセンサス</span><span class="lang-en">Consensus</span></a></li>
+                    <li><a href="#quorum">Quorum</a></li>
                     <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
                 </ul>
                 <div class="lang-switch" role="group" aria-label="Language">
@@ -895,9 +896,92 @@
             </div>
         </section>
 
-        <!-- 5. Ecosystem Engineering -->
+        <!-- 5. Quorum / InstantSend / ChainLocks -->
+        <section id="quorum">
+            <h2 class="section-head"><i class="fa fa-users"></i><span class="lang-ja">5. Quorum（LLMQ）・InstantSend・ChainLocks 実証記録</span><span class="lang-en">5. Quorum (LLMQ), InstantSend &amp; ChainLocks on Mainnet</span></h2>
+            <div class="card">
+                <h3><span class="lang-ja">Quorum（クオーラム）とは？</span><span class="lang-en">What Is a Quorum (LLMQ)?</span></h3>
+                <p class="lang-ja">
+                    <strong>Quorum（クオーラム）</strong> は日本語で <strong>「定足数（少人数の承認チーム）」</strong> の意味です。正式名称は <strong>LLMQ（Long-Living Masternode Quorum）</strong> で、KotaX Core は小規模ネットワークでも無理なく動くよう <strong><span class="inline-code">LLMQ_TEST</span> 系（3 メンバー / 閾値 2）</strong> を採用しています。<strong>「選ばれたマスターノード 3 台のうち 2 台以上が OK と署名したら即座に確定とみなす」</strong> 多数決の仕組みです。
+                </p>
+                <p class="lang-en">
+                    A <strong>Quorum</strong> is a small approval committee formed from active masternodes. Formally called <strong>LLMQ (Long-Living Masternode Quorum)</strong>, KotaX Core uses small-network <strong><span class="inline-code">LLMQ_TEST</span></strong> parameters (<strong>3 members / threshold 2</strong>): <strong>whenever 2 or more of the 3 selected nodes sign OK, the decision is immediately final.</strong>
+                </p>
+
+                <h3><span class="lang-ja">Mainnet での 1 台 &rarr; 2 台 &rarr; 3 台のリアルな変化（実測データ）</span><span class="lang-en">Real Mainnet Progression: 1 &rarr; 2 &rarr; 3 Masternodes</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">稼働台数</span><span class="lang-en">Active MNs</span></th>
+                                <th><span class="lang-ja">確認日 / ブロック</span><span class="lang-en">Date / Block</span></th>
+                                <th><span class="lang-ja">構成</span><span class="lang-en">Composition</span></th>
+                                <th><span class="lang-ja">実際の挙動・到達マイルストーン</span><span class="lang-en">Observed Behavior / Milestone</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono"><strong>1</strong></td>
+                                <td class="mono text-muted"><span class="lang-ja">立ち上げ初期</span><span class="lang-en">Early launch</span></td>
+                                <td>Regular &times; 1</td>
+                                <td>
+                                    <span class="lang-ja">チーム未成立（2 票が揃わない）ため、送金や登録 TX は <strong>「10 分待ち（<span class="inline-code">WAIT_FOR_ISLOCK_TIMEOUT</span>）」</strong> 後にブロックへ収録。</span>
+                                    <span class="lang-en">Quorum not formed (cannot reach 2 votes), so transactions wait <strong>10 minutes (<span class="inline-code">WAIT_FOR_ISLOCK_TIMEOUT</span>)</strong> before mining.</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan"><strong>2</strong></td>
+                                <td class="mono">2026-12-29<br><strong>Block #1,044</strong></td>
+                                <td>Regular &times; 2</td>
+                                <td>
+                                    <span class="lang-ja">閾値 2 が揃い、本番初の <strong>「InstantSend で検証済み」</strong> ロックに成功！</span>
+                                    <span class="lang-en">Threshold 2 met — achieved the very first Mainnet <strong>InstantSend-verified</strong> lock!</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-emerald"><strong>3</strong></td>
+                                <td class="mono">2026-12-30<br><strong>Block #1,183</strong></td>
+                                <td>Regular &times; 2<br>+ <span class="hl-gold">Evo &times; 1</span></td>
+                                <td>
+                                    <span class="lang-ja">初の <strong>Evo Node（40,000 KTXC）</strong> 稼働により <strong>計 3 台の完全体 Quorum</strong> を達成！1 台が落ちても残り 2 台の多数決で継続稼働。ネットワーク全体 <strong><span class="inline-code">80.4 KH/s</span></strong>。</span>
+                                    <span class="lang-en">First <strong>Evo Node (40,000 KTXC)</strong> online — <strong>full 3-node Quorum</strong> achieved! Even if 1 node goes offline, the remaining 2 keep majority signing alive. Network hashrate: <strong><span class="inline-code">80.4 KH/s</span></strong>.</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3><span class="lang-ja">InstantSend &amp; ChainLocks ロック実証例（Block #1,044）</span><span class="lang-en">InstantSend &amp; ChainLocks Verified TX Example (Block #1,044)</span></h3>
+                <div class="code-box">
+                    <code id="tx-first-is">2bd7f8a0dd1916c8918843a04d7a31d650cedd708cb2e0654a64712517c65822</code>
+                    <button type="button" class="copy-btn" data-copy-target="tx-first-is">Copy</button>
+                </div>
+
+                <h3><span class="lang-ja">Quorum が実現する 2 大機能</span><span class="lang-en">Two Core Features Powered by Quorums</span></h3>
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label">InstantSend</div>
+                        <div class="kv-val hl-cyan"><span class="lang-ja">即時送金ロック</span><span class="lang-en">Instant Transaction Lock</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">ブロックに入る前に二重支払いを防ぎ、<strong>0/未確認</strong> でも事実上確定します。より詳しい仕組みは <a href="./instantsend.html">InstantSend 解説ページ</a> をご覧ください。</span>
+                            <span class="lang-en">Prevents double-spends before a block is mined, making <strong>0-confirmation</strong> payments effectively final. See the <a href="./instantsend.html">InstantSend deep-dive</a> for internals.</span>
+                        </div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">ChainLocks</div>
+                        <div class="kv-val hl-gold"><span class="lang-ja">51% 攻撃対策</span><span class="lang-en">51% Attack Protection</span></div>
+                        <div class="kv-sub">
+                            <span class="lang-ja">一度 Quorum が署名したブロックの巻き戻し（<strong>Reorg</strong>）をネットワーク全体で拒否し、過去の確定履歴を不可逆にします。</span>
+                            <span class="lang-en">Rejects reorganizations (<strong>reorgs</strong>) of any block already signed by a quorum, making confirmed history irreversible.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Ecosystem Engineering -->
         <section id="ecosystem">
-            <h2 class="section-head"><i class="fa fa-wrench"></i><span class="lang-ja">5. マイナー・プール・エクスプローラーの主な改修</span><span class="lang-en">5. Miner, Pool &amp; Explorer Engineering Fixes</span></h2>
+            <h2 class="section-head"><i class="fa fa-wrench"></i><span class="lang-ja">6. マイナー・プール・エクスプローラーの主な改修</span><span class="lang-en">6. Miner, Pool &amp; Explorer Engineering Fixes</span></h2>
             <div class="card">
                 <div class="table-wrap">
                     <table>
