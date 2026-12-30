@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, CoinJoin, Privacy, Mixing, Denominations, Dash Core v24, Beginner Guide">
+    <meta name="description" content="Beginner-friendly guide to CoinJoin in KotaX Core (KTXC): why it exists, how shuffling identical denominations works, what happens when you click Start Mixing in kotax-qt, and a real Mainnet example.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>CoinJoin Guide — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(143, 128, 201, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(34, 211, 238, 0.12), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.1);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 32px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-purple);
+            background: rgba(143, 128, 201, 0.14);
+            border: 1px solid rgba(143, 128, 201, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            line-height: 1.75;
+            max-width: 800px;
+        }
+
+        section { margin-bottom: 34px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card h3 {
+            margin: 18px 0 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card h3:first-child { margin-top: 0; }
+
+        .card p {
+            margin: 0 0 10px;
+            font-size: 0.92rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+
+        .card ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+            font-size: 0.9rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.22);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.83em;
+            color: var(--accent-cyan);
+        }
+
+        /* Shuffle diagram */
+        .shuffle-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 16px;
+            align-items: center;
+            margin: 18px 0 14px;
+        }
+
+        .shuffle-col {
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .shuffle-col-label {
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 2px;
+        }
+
+        .bill {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 13px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-mono);
+            font-size: 0.83rem;
+            font-weight: 600;
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            color: var(--text-bright);
+        }
+
+        .bill.out {
+            background: rgba(143, 128, 201, 0.14);
+            border-color: rgba(143, 128, 201, 0.38);
+        }
+
+        .bill-amt { color: var(--accent-gold); }
+
+        .shuffle-mid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            padding: 12px 10px;
+            border-radius: var(--radius-md);
+            background: rgba(207, 163, 85, 0.08);
+            border: 1px dashed rgba(207, 163, 85, 0.45);
+            color: var(--accent-gold);
+            font-size: 0.78rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .shuffle-mid i.fa { font-size: 1.35rem; }
+
+        /* Comparison / summary boxes */
+        .two-col {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .mini-box {
+            background: rgba(10, 16, 30, 0.6);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px 18px;
+        }
+
+        .mini-box.use { border-top: 3px solid var(--accent-emerald); }
+        .mini-box.skip { border-top: 3px solid var(--accent-cyan); }
+        .mini-box h3 { margin: 0 0 8px; }
+
+        /* Step list */
+        .step-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .step-item {
+            display: grid;
+            grid-template-columns: 34px 1fr;
+            gap: 14px;
+            align-items: start;
+            background: rgba(10, 16, 30, 0.56);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .step-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-size: 0.86rem;
+            font-weight: 700;
+            background: rgba(143, 128, 201, 0.18);
+            color: #c4b5fd;
+            border: 1px solid rgba(143, 128, 201, 0.4);
+        }
+
+        .step-body {
+            font-size: 0.9rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+        }
+
+        .step-body strong { color: var(--text-bright); }
+
+        /* Code boxes */
+        .code-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin: 10px 0;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px 13px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            vertical-align: top;
+            line-height: 1.6;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+        .hl-emerald { color: var(--accent-emerald); font-weight: 600; }
+
+        /* Callouts */
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            background: rgba(78, 168, 133, 0.09);
+            border: 1px solid rgba(78, 168, 133, 0.32);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+            margin-top: 14px;
+            font-size: 0.87rem;
+            color: var(--text-primary);
+            line-height: 1.68;
+        }
+
+        .callout i.fa { color: var(--accent-emerald); margin-top: 3px; flex: 0 0 auto; }
+
+        .callout.warn {
+            background: var(--accent-gold-soft);
+            border-color: rgba(207, 163, 85, 0.42);
+        }
+
+        .callout.warn i.fa { color: var(--accent-gold); }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.81rem; }
+
+        @media (max-width: 760px) {
+            .shuffle-grid { grid-template-columns: 1fr; }
+            .page-hero { padding: 24px 20px; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
+                    <li><a href="./instantsend.html">InstantSend</a></li>
+                    <li><a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a></li>
+                    <li><a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a></li>
+                    <li><a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-random"></i> <span class="lang-ja">初心者向け・プライバシー機能ガイド</span><span class="lang-en">Beginner Privacy Feature Guide</span></div>
+            <h1><span class="lang-ja">CoinJoin（コインジョイン）って何？</span><span class="lang-en">What Is CoinJoin?</span></h1>
+            <p class="lang-ja">
+                <span class="inline-code">kotax-qt</span> ウォレットにある <strong>「CoinJoin を開始」ボタン</strong>。<br>
+                ひとことで言うと、<strong>「同じ金額のお札に両替してからみんなでシャッフルし、誰から誰への送金か分かりにくくするプライバシー機能」</strong> です。このページでは、どんな時に使うのか・どんな原理なのかを、実例つきでやさしく解説します。
+            </p>
+            <p class="lang-en">
+                Curious about the <strong>"Start Mixing / CoinJoin"</strong> button in <span class="inline-code">kotax-qt</span>?<br>
+                In short, CoinJoin <strong>splits your coins into identical bill sizes and shuffles them with other participants</strong> so onlookers cannot easily trace your balance or history.
+            </p>
+        </section>
+
+        <!-- 1. When to use -->
+        <section id="when">
+            <h2 class="section-head"><i class="fa fa-question-circle"></i><span class="lang-ja">1. どんな時に使う？（使わなくても大丈夫？）</span><span class="lang-en">1. When Should You Use It? (Do I Need To?)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    ブロックチェーンは <strong>「誰でも中身を見られる通帳」</strong> のようなものです。普通に誰かへ <span class="inline-code">10 KTXC</span> を送ると、相手はエクスプローラーを開くだけで「このアドレス、普段マイニングでたくさん貯めてるな」と残高や履歴まで辿れてしまいます。
+                </p>
+                <p class="lang-en">
+                    A public blockchain works like a <strong>shared ledger anyone can read</strong>. When you send <span class="inline-code">10 KTXC</span> normally, the recipient can look up your address on an explorer and see your remaining balance and past history.
+                </p>
+
+                <div class="two-col">
+                    <div class="mini-box use">
+                        <h3 class="hl-emerald"><i class="fa fa-eye-slash" style="margin-right:6px;"></i><span class="lang-ja">CoinJoin を使う場面</span><span class="lang-en">When CoinJoin Helps</span></h3>
+                        <ul>
+                            <li><span class="lang-ja">送金相手に<strong>自分の全残高や採掘履歴を知られたくない</strong></span><span class="lang-en">You don't want recipients seeing your full balance or mining history</span></li>
+                            <li><span class="lang-ja">自分の中のアドレス同士を紐づけられたくない</span><span class="lang-en">You want to reduce linkability between your wallet addresses</span></li>
+                            <li><span class="lang-ja">プライバシー機能の仕組みを実際に試してみたい</span><span class="lang-en">You want to test how Dash-style mixing works hands-on</span></li>
+                        </ul>
+                    </div>
+                    <div class="mini-box skip">
+                        <h3 class="hl-cyan"><i class="fa fa-smile-o" style="margin-right:6px;"></i><span class="lang-ja">使わなくていい場面</span><span class="lang-en">When You Can Skip It</span></h3>
+                        <ul>
+                            <li><span class="lang-ja">普通にマイニングして貯めるだけ・通常の送金だけ</span><span class="lang-en">You only mine, hold, or make ordinary transfers</span></li>
+                            <li><span class="lang-ja">マスターノードを動かしているだけ（後述の注意点あり）</span><span class="lang-en">You only run a masternode (see the warning below)</span></li>
+                            <li><span class="lang-ja">※ <strong>必須機能ではない</strong>ので、迷ったら押さなくて OK！</span><span class="lang-en">* It is <strong>completely optional</strong> — safe to ignore if you don't need it</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. How it works (bill shuffle diagram) -->
+        <section id="principle">
+            <h2 class="section-head"><i class="fa fa-exchange"></i><span class="lang-ja">2. 原理：なぜ追跡できなくなるの？（お札のシャッフル）</span><span class="lang-en">2. How It Works: The Bill-Shuffle Analogy</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    たとえば <strong>A さん・B さん・C さん</strong> の 3 人が、<strong>まったく同じ金額（<span class="inline-code">1 KTXC</span> ずつ）</strong> を持ち寄って、1 つの取引にまとめます。
+                </p>
+                <p class="lang-en">
+                    Suppose <strong>Alice, Bob, and Carol</strong> each bring an <strong>identical <span class="inline-code">1 KTXC</span> bill</strong> and combine them into a single transaction:
+                </p>
+
+                <div class="shuffle-grid" aria-label="CoinJoin Shuffle Diagram">
+                    <div class="shuffle-col">
+                        <div class="shuffle-col-label"><span class="lang-ja">入力（出す人）</span><span class="lang-en">Inputs (Participants)</span></div>
+                        <div class="bill"><span><span class="lang-ja">A さんの財布</span><span class="lang-en">Alice</span></span><span class="bill-amt">1 KTXC</span></div>
+                        <div class="bill"><span><span class="lang-ja">B さんの財布</span><span class="lang-en">Bob</span></span><span class="bill-amt">1 KTXC</span></div>
+                        <div class="bill"><span><span class="lang-ja">C さんの財布</span><span class="lang-en">Carol</span></span><span class="bill-amt">1 KTXC</span></div>
+                    </div>
+
+                    <div class="shuffle-mid">
+                        <i class="fa fa-random"></i>
+                        <span><span class="lang-ja">1 つの取引で<br>シャッフル</span><span class="lang-en">Shuffled in<br>1 transaction</span></span>
+                    </div>
+
+                    <div class="shuffle-col">
+                        <div class="shuffle-col-label"><span class="lang-ja">出力（新しい受取先）</span><span class="lang-en">Outputs (New Addresses)</span></div>
+                        <div class="bill out"><span><span class="lang-ja">新アドレス X</span><span class="lang-en">New Addr X</span></span><span class="bill-amt">1 KTXC</span></div>
+                        <div class="bill out"><span><span class="lang-ja">新アドレス Y</span><span class="lang-en">New Addr Y</span></span><span class="bill-amt">1 KTXC</span></div>
+                        <div class="bill out"><span><span class="lang-ja">新アドレス Z</span><span class="lang-en">New Addr Z</span></span><span class="bill-amt">1 KTXC</span></div>
+                    </div>
+                </div>
+
+                <ul>
+                    <li><span class="lang-ja"><strong>金額が全部同じ <span class="inline-code">1 KTXC</span></strong> なので、外から見ている人には <strong>「X・Y・Z のどれが A さんに返ったのか」が分かりません</strong>。</span><span class="lang-en">Because every output is an <strong>identical <span class="inline-code">1 KTXC</span></strong>, observers cannot tell <strong>which of X, Y, or Z went back to Alice</strong>.</span></li>
+                    <li><span class="lang-ja">これを何ラウンドも繰り返すほど、元のアドレスとのつながりが薄くなります。</span><span class="lang-en">Repeating multiple rounds further obscures the link to your original address.</span></li>
+                    <li><span class="lang-ja"><strong>盗まれないの？</strong> → 安心です。マスターノードは「待ち合わせ場所」として取引をまとめるだけで、あなたの秘密鍵は一切渡しません（必ず同額が自分の新しいアドレスへ戻ります）。</span><span class="lang-en"><strong>Can my coins be stolen?</strong> No. Masternodes only coordinate the session — they never hold your private keys (non-custodial).</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 3. What happens when you click Start -->
+        <section id="steps">
+            <h2 class="section-head"><i class="fa fa-play-circle"></i><span class="lang-ja">3. 「CoinJoin を開始」を押すと何が起きる？</span><span class="lang-en">3. What Happens When You Click "Start Mixing"?</span></h2>
+            <div class="card">
+                <div class="step-list">
+                    <div class="step-item">
+                        <div class="step-badge">1</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>両替（額面分割 / Create Denominations）</strong><br>上のシャッフルは「みんなが同じ金額のお札を持っている」ことが前提です。そこで最初に、自分の残高を <span class="inline-code">10</span> / <span class="inline-code">1</span> / <span class="inline-code">0.1</span> / <span class="inline-code">0.01</span> / <span class="inline-code">0.001 KTXC</span> の規定サイズに小分けし、参加用の小さな担保（<span class="inline-code">0.0004 KTXC</span>）も作ります。</span>
+                            <span class="lang-en"><strong>Create Denominations</strong><br>Your wallet first splits coins into standard bill sizes (<span class="inline-code">10</span> / <span class="inline-code">1</span> / <span class="inline-code">0.1</span> / <span class="inline-code">0.01</span> / <span class="inline-code">0.001 KTXC</span>) plus a tiny collateral output (<span class="inline-code">0.0004 KTXC</span>) used to deter spam.</span>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">2</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>ミキシング（シャッフル）</strong><br>マスターノード経由で他の参加者が集まったら、同じ額面同士を 1 つの取引でシャッフルします。</span>
+                            <span class="lang-en"><strong>Mixing Rounds</strong><br>Once other participants bring matching denominations, a masternode coordinates a joint shuffle transaction.</span>
+                        </div>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-badge">3</div>
+                        <div class="step-body">
+                            <span class="lang-ja"><strong>CoinJoin 残高として使える</strong><br>指定ラウンド数を終えたコインだけが「CoinJoin 残高（プライバシー残高）」になり、普段の送金と分けて使えます。</span>
+                            <span class="lang-en"><strong>Private Balance Ready</strong><br>Coins that finish your target rounds appear as your CoinJoin balance, ready to spend separately from unmixed funds.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Real Mainnet Example -->
+        <section id="example">
+            <h2 class="section-head"><i class="fa fa-search"></i><span class="lang-ja">4. 本番 Mainnet の実例（出力 92 件の「両替」取引）</span><span class="lang-en">4. Real Mainnet Example (92-Output Denomination TX)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    実際に KotaX Core の Mainnet（<strong>Block #1,485</strong>）で確認された CoinJoin の <strong>「額面分割」トランザクション</strong> です。エクスプローラーで「急に 92 個も送金されてる！何これ？」と思ったら、たいていこの処理です。
+                </p>
+                <p class="lang-en">
+                    Here is an actual CoinJoin <strong>denomination-creation</strong> transaction observed on KotaX Core Mainnet (<strong>Block #1,485</strong>). If you ever spot a transaction with dozens of identical outputs on the explorer, this is usually what it is.
+                </p>
+
+                <div class="code-box">
+                    <code id="tx-coinjoin-ex">407ca251d992f71d4ba5bc5871d7f68d974945f1ce9b3a51b2889568a0be1dbb</code>
+                    <button type="button" class="copy-btn" data-copy-target="tx-coinjoin-ex">Copy</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">出力金額</span><span class="lang-en">Output Amount</span></th>
+                                <th><span class="lang-ja">件数</span><span class="lang-en">Count</span></th>
+                                <th><span class="lang-ja">意味</span><span class="lang-en">Role</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono hl-gold">10.00010000 KTXC</td><td class="mono">1</td><td><span class="lang-ja">CoinJoin 額面（10 KTXC）</span><span class="lang-en">10 KTXC denomination</span></td></tr>
+                            <tr><td class="mono hl-gold">1.00001000 KTXC</td><td class="mono">11</td><td><span class="lang-ja">CoinJoin 額面（1 KTXC）</span><span class="lang-en">1 KTXC denomination</span></td></tr>
+                            <tr><td class="mono hl-gold">0.10000100 KTXC</td><td class="mono">14</td><td><span class="lang-ja">CoinJoin 額面（0.1 KTXC）</span><span class="lang-en">0.1 KTXC denomination</span></td></tr>
+                            <tr><td class="mono hl-gold">0.01000010 KTXC</td><td class="mono">24</td><td><span class="lang-ja">CoinJoin 額面（0.01 KTXC）</span><span class="lang-en">0.01 KTXC denomination</span></td></tr>
+                            <tr><td class="mono hl-gold">0.00100001 KTXC</td><td class="mono">40</td><td><span class="lang-ja">CoinJoin 額面（0.001 KTXC）</span><span class="lang-en">0.001 KTXC denomination</span></td></tr>
+                            <tr><td class="mono hl-cyan">0.00040000 KTXC</td><td class="mono">1</td><td><span class="lang-ja">CoinJoin 参加用の担保（Collateral）</span><span class="lang-en">CoinJoin session collateral</span></td></tr>
+                            <tr><td class="mono text-muted">0.00094417 KTXC</td><td class="mono">1</td><td><span class="lang-ja">お釣り（元のアドレスへ返却）</span><span class="lang-en">Change returned to sender</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted" style="margin-top:10px;">
+                    <span class="lang-ja">サイズ：<span class="inline-code">3,579 bytes</span> ／ 手数料：<span class="inline-code">0.00003579 KTXC</span> ／ <span class="inline-code">instantlock: true</span>・<span class="inline-code">chainlock: true</span></span>
+                    <span class="lang-en">Size: <span class="inline-code">3,579 bytes</span> / Fee: <span class="inline-code">0.00003579 KTXC</span> / <span class="inline-code">instantlock: true</span>, <span class="inline-code">chainlock: true</span></span>
+                </p>
+            </div>
+        </section>
+
+        <!-- 5. Caveats -->
+        <section id="notes">
+            <h2 class="section-head"><i class="fa fa-exclamation-triangle"></i><span class="lang-ja">5. 使う前の注意点（ここだけ押さえれば安心）</span><span class="lang-en">5. Good to Know Before Using</span></h2>
+            <div class="card">
+                <div class="callout warn" style="margin-top:0;">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>マスターノードの担保ウォレットでは使わない方が安全です：</strong> 担保（10,000 / 40,000 KTXC）が入っているウォレットで CoinJoin を回すと、誤って担保コインまで崩してしまいマスターノードが解除されるおそれがあります。試す場合は別のウォレット（または少額）でお試しください。</span>
+                        <span class="lang-en"><strong>Avoid running CoinJoin in a masternode collateral wallet:</strong> Mixing could accidentally disturb collateral management. If you want to try CoinJoin, use a separate wallet with a small amount.</span>
+                    </div>
+                </div>
+                <ul style="margin-top:14px;">
+                    <li><span class="lang-ja"><strong>参加者が少ないと待ち時間が長くなります</strong>：同じタイミングで同じ額面を混ぜたい他のユーザーが必要なため、小規模ネットワークではなかなか進まないことがあります。</span><span class="lang-en"><strong>Needs other active participants</strong>: On a small network, rounds can take a long time to match up.</span></li>
+                    <li><span class="lang-ja"><strong>途中で止めてもコインは消えません</strong>：額面分割されたコインはすべて自分のウォレットの中にあるため、普通の送金にも戻せます。</span><span class="lang-en"><strong>Stopping is safe</strong>: Denominated coins remain inside your own wallet and can still be spent normally.</span></li>
+                    <li><span class="lang-ja"><strong>わずかな手数料がかかります</strong>：分割やシャッフルのたびに通常のネットワーク手数料が少しずつかかります。</span><span class="lang-en"><strong>Small network fees apply</strong>: Each split or session uses a tiny standard transaction fee.</span></li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a> &middot;
+            <a href="./instantsend.html">InstantSend</a> &middot;
+            <a href="./coinjoin.html">CoinJoin</a> &middot;
+            <a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a> &middot;
+            <a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a> &middot;
+            <a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
