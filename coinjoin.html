@@ -729,12 +729,68 @@
                 </ul>
             </div>
         </section>
+
+        <!-- 6. Settings Reference (from source) -->
+        <section id="settings">
+            <h2 class="section-head"><i class="fa fa-sliders"></i><span class="lang-ja">6. kotax-qt の設定値（実ソース）&amp; 参考資料</span><span class="lang-en">6. kotax-qt Settings (From Source) &amp; Docs</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    <span class="inline-code">src/coinjoin/options.h</span> に定義されている CoinJoin の標準パラメータ一覧です。ラウンド数を増やすほどプライバシーは高まりますが、完了までの時間と手数料も増えます。
+                </p>
+                <p class="lang-en">
+                    Default CoinJoin parameters defined in <span class="inline-code">src/coinjoin/options.h</span>. Higher round counts increase privacy but also require more time and fees:
+                </p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">設定項目</span><span class="lang-en">Parameter</span></th>
+                                <th><span class="lang-ja">デフォルト / 範囲</span><span class="lang-en">Default / Range</span></th>
+                                <th><span class="lang-ja">意味</span><span class="lang-en">Meaning</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">coinjoinrounds</td>
+                                <td class="mono"><strong>4</strong> <span class="text-muted">(2&ndash;16)</span></td>
+                                <td><span class="lang-ja">ミキシングの回数（多いほど追跡が難しくなります）</span><span class="lang-en">Number of mixing rounds (higher = stronger privacy)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">coinjoinamount</td>
+                                <td class="mono"><strong>1,000</strong> <span class="text-muted">KTXC (min 2)</span></td>
+                                <td><span class="lang-ja">ミキシングする目標金額の上限</span><span class="lang-en">Target maximum amount to mix</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">coinjoinsessions</td>
+                                <td class="mono"><strong>4</strong> <span class="text-muted">(1&ndash;10)</span></td>
+                                <td><span class="lang-ja">同時に試みるミキシングセッション数</span><span class="lang-en">Concurrent mixing sessions</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">denoms goal / hardcap</td>
+                                <td class="mono"><strong>50 / 300</strong></td>
+                                <td><span class="lang-ja">各額面（お札）を作成しておく目安数 / 上限数</span><span class="lang-en">Target / hard cap per denomination</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">coinjoinmultisession</td>
+                                <td class="mono"><strong>false</strong> <span class="text-muted">(OFF)</span></td>
+                                <td><span class="lang-ja">複数セッション同時実行モード（通常は OFF のままで OK）</span><span class="lang-en">Multi-session mixing mode (OFF by default)</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-muted" style="margin-top:12px;">
+                    <span class="lang-ja">※ 元の Dash Core の詳しい公式ガイドも参考になります：<a href="https://docs.dash.org/en/stable/wallets/dashcore/coinjoin-instantsend.html" target="_blank" rel="noopener noreferrer">Dash Documentation — CoinJoin and InstantSend</a></span>
+                    <span class="lang-en">* Upstream reference: <a href="https://docs.dash.org/en/stable/wallets/dashcore/coinjoin-instantsend.html" target="_blank" rel="noopener noreferrer">Dash Documentation — CoinJoin and InstantSend</a></span>
+                </p>
+            </div>
+        </section>
     </main>
 
     <footer class="site-footer">
         <div>
             <strong>KotaX Core (KTXC)</strong> &mdash;
             <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./wallet.html"><span class="lang-ja">PWA ウォレット</span><span class="lang-en">PWA Wallet</span></a> &middot;
             <a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a> &middot;
             <a href="./instantsend.html">InstantSend</a> &middot;
             <a href="./coinjoin.html">CoinJoin</a> &middot;

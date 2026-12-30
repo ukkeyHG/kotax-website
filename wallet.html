@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, PWA Wallet, Web Wallet, Non-Custodial, AES-256-GCM, PBKDF2, BIP39, BIP44, QR Code">
+    <meta name="description" content="Detailed guide to KotaX Wallet (PWA v1.0.1): non-custodial browser wallet for KTXC with AES-256-GCM local encryption, zero-WASM crypto libraries, data-boundary transparency, and verification scripts.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>KotaX Wallet (PWA) — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(34, 211, 238, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(78, 168, 133, 0.12), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.1);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 32px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-emerald);
+            background: var(--accent-emerald-soft);
+            border: 1px solid rgba(78, 168, 133, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            line-height: 1.75;
+            max-width: 820px;
+        }
+
+        .cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.18s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        .btn-primary:hover { background: #7ad0e2; color: #061019; }
+
+        .btn-secondary {
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-bright);
+            border: 1px solid var(--border-strong);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-glow);
+            background: rgba(79, 179, 200, 0.14);
+            color: var(--text-bright);
+        }
+
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .pill i.fa { color: var(--accent-emerald); }
+
+        section { margin-bottom: 34px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card + .card { margin-top: 16px; }
+
+        .card h3 {
+            margin: 20px 0 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card h3:first-child { margin-top: 0; }
+
+        .card p {
+            margin: 0 0 10px;
+            font-size: 0.92rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+
+        .card ul {
+            margin: 8px 0 0;
+            padding-left: 20px;
+            font-size: 0.9rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.22);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.83em;
+            color: var(--accent-cyan);
+        }
+
+        /* Boundary diagram */
+        .boundary-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 14px;
+            align-items: stretch;
+            margin: 16px 0 12px;
+        }
+
+        .b-box {
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+        }
+
+        .b-box.local { border-color: rgba(78, 168, 133, 0.45); }
+        .b-box.server { border-color: rgba(79, 179, 200, 0.45); }
+
+        .b-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            padding: 3px 9px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .b-box.local .b-badge {
+            background: var(--accent-emerald-soft);
+            color: var(--accent-emerald);
+        }
+
+        .b-box.server .b-badge {
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+        }
+
+        .b-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+            margin-bottom: 8px;
+        }
+
+        .b-box ul {
+            margin: 0;
+            padding-left: 18px;
+            font-size: 0.86rem;
+            line-height: 1.65;
+        }
+
+        .b-mid {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--accent-gold);
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            text-align: center;
+            padding: 0 4px;
+        }
+
+        .b-mid i.fa { font-size: 1.25rem; }
+
+        /* KV Grid */
+        .kv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .kv-tile {
+            background: rgba(10, 16, 30, 0.58);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+        }
+
+        .kv-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .kv-val {
+            font-family: var(--font-mono);
+            font-size: 0.93rem;
+            font-weight: 600;
+            color: var(--text-bright);
+        }
+
+        .kv-sub {
+            margin-top: 5px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+        }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px 13px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            vertical-align: top;
+            line-height: 1.62;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+        .hl-emerald { color: var(--accent-emerald); font-weight: 600; }
+
+        /* Code boxes */
+        .code-box {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin: 10px 0;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        /* Callouts */
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            background: rgba(78, 168, 133, 0.09);
+            border: 1px solid rgba(78, 168, 133, 0.32);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+            margin-top: 14px;
+            font-size: 0.87rem;
+            color: var(--text-primary);
+            line-height: 1.68;
+        }
+
+        .callout i.fa { color: var(--accent-emerald); margin-top: 3px; flex: 0 0 auto; }
+
+        .callout.warn {
+            background: var(--accent-gold-soft);
+            border-color: rgba(207, 163, 85, 0.42);
+        }
+
+        .callout.warn i.fa { color: var(--accent-gold); }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+            padding: 0;
+            margin: 12px 0 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 10px;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(10, 16, 30, 0.56);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin: 0;
+            font-size: 0.87rem;
+            line-height: 1.6;
+        }
+
+        .checklist i.fa {
+            color: var(--accent-emerald);
+            margin-top: 3px;
+            flex: 0 0 auto;
+        }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.81rem; }
+
+        @media (max-width: 760px) {
+            .boundary-grid { grid-template-columns: 1fr; }
+            .b-mid { flex-direction: row; padding: 4px 0; }
+            .page-hero { padding: 24px 20px; }
+            .card { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
+                    <li><a href="./instantsend.html">InstantSend</a></li>
+                    <li><a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a></li>
+                    <li><a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a></li>
+                    <li><a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-mobile"></i> Non-Custodial PWA Wallet &middot; v1.0.1</div>
+            <h1>KotaX Wallet <span class="text-muted" style="font-size:0.65em; font-weight:600;">(PWA)</span></h1>
+            <p class="lang-ja">
+                スマホ（iOS / Android）や PC のブラウザから <strong>インストール不要</strong> ですぐ使える、<strong>非カストディアル（自己管理型）</strong> の軽量ウォレットです。<br>
+                秘密鍵の生成・暗号化・署名は <strong>100% あなたの端末内</strong> だけで完結し、サーバーに秘密情報やユーザーデータを一切保存しません。
+            </p>
+            <p class="lang-en">
+                A lightweight, <strong>non-custodial Progressive Web App (PWA)</strong> wallet for <strong>iOS, Android, and PC</strong> — no app store required.<br>
+                Key generation, encryption, and transaction signing stay <strong>100% inside your browser</strong>; no secrets or user data are stored on any server.
+            </p>
+
+            <div class="cta-row">
+                <a class="btn btn-primary" href="https://wallet.ukkey3.space/" target="_blank" rel="noopener noreferrer">
+                    <i class="fa fa-external-link"></i>
+                    <span class="lang-ja">KotaX Wallet を開く</span><span class="lang-en">Open KotaX Wallet</span>
+                </a>
+                <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-wallet" target="_blank" rel="noopener noreferrer">
+                    <i class="fa fa-github"></i>
+                    <span class="lang-ja">ソースコード (GitHub)</span><span class="lang-en">Source Code (GitHub)</span>
+                </a>
+            </div>
+
+            <div class="pill-row">
+                <span class="pill"><i class="fa fa-check-circle"></i> iOS / Android / PC</span>
+                <span class="pill"><i class="fa fa-check-circle"></i> Zero WASM (Pure JS)</span>
+                <span class="pill"><i class="fa fa-check-circle"></i> AES-256-GCM + PBKDF2</span>
+                <span class="pill"><i class="fa fa-check-circle"></i> <span class="lang-ja">GitHub Pages 静的配信</span><span class="lang-en">Static GitHub Pages</span></span>
+            </div>
+        </section>
+
+        <!-- 1. What is PWA Wallet -->
+        <section id="overview">
+            <h2 class="section-head"><i class="fa fa-mobile"></i><span class="lang-ja">1. PWA ウォレットって何？（kotax-qt との使い分け）</span><span class="lang-en">1. What Is a PWA Wallet? (vs. kotax-qt)</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    <strong>PWA（Progressive Web App）</strong> とは、Web サイトをスマホの「ホーム画面に追加」するだけで、普通のアプリのようにアイコンから起動できる技術です。ブロックチェーン全体のダウンロード（同期）が不要なため、<strong>開いてすぐ残高確認・送受信</strong> ができます。
+                </p>
+                <p class="lang-en">
+                    A <strong>PWA (Progressive Web App)</strong> lets you add a website to your home screen and launch it like a native app — with no full blockchain download required.
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">項目</span><span class="lang-en">Feature</span></th>
+                                <th class="hl-cyan">KotaX Wallet (PWA)</th>
+                                <th class="hl-gold">kotax-qt (Desktop)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="lang-ja">対応端末</span><span class="lang-en">Devices</span></td>
+                                <td>iOS / Android / PC</td>
+                                <td>Windows / Linux</td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">インストール</span><span class="lang-en">Install</span></td>
+                                <td><span class="lang-ja">不要（ホーム画面追加のみ）</span><span class="lang-en">None (Add to Home Screen)</span></td>
+                                <td><span class="lang-ja">ZIP 展開・実行ファイル起動</span><span class="lang-en">Extract &amp; run desktop binary</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">ブロック同期</span><span class="lang-en">Sync</span></td>
+                                <td class="hl-emerald"><span class="lang-ja">不要（すぐ使える）</span><span class="lang-en">None (instant)</span></td>
+                                <td><span class="lang-ja">フルノード同期が必要</span><span class="lang-en">Full node sync required</span></td>
+                            </tr>
+                            <tr>
+                                <td><span class="lang-ja">おすすめの用途</span><span class="lang-en">Best For</span></td>
+                                <td><span class="lang-ja">日常の受取・少額送金・スマホ確認</span><span class="lang-en">Everyday payments &amp; mobile checks</span></td>
+                                <td><span class="lang-ja">大口保管・MN 登録・ソロマイニング</span><span class="lang-en">Large holdings, MN setup, solo mining</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3><span class="lang-ja">ホーム画面に追加する手順（アプリのように使う）</span><span class="lang-en">Add to Home Screen</span></h3>
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label">iOS (Safari)</div>
+                        <div class="kv-sub"><span class="lang-ja"><a href="https://wallet.ukkey3.space/" target="_blank" rel="noopener noreferrer">wallet.ukkey3.space</a> を開く &rarr; 下の「共有」ボタン &rarr; <strong>「ホーム画面に追加」</strong>。</span><span class="lang-en">Open in Safari &rarr; Share button &rarr; <strong>Add to Home Screen</strong>.</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Android (Chrome)</div>
+                        <div class="kv-sub"><span class="lang-ja">右上メニュー（︙） &rarr; <strong>「ホーム画面に追加」</strong> または <strong>「アプリをインストール」</strong>。</span><span class="lang-en">Menu (&#8942;) &rarr; <strong>Add to Home screen</strong> or <strong>Install app</strong>.</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">PC (Chrome / Edge)</div>
+                        <div class="kv-sub"><span class="lang-ja">アドレスバー右側のインストールアイコンからデスクトップアプリとして起動できます。</span><span class="lang-en">Click the install icon in the address bar to launch as a standalone window.</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Features -->
+        <section id="features">
+            <h2 class="section-head"><i class="fa fa-th-large"></i><span class="lang-ja">2. できること（全機能一覧）</span><span class="lang-en">2. Complete Feature List</span></h2>
+            <div class="card">
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label">Setup</div>
+                        <div class="kv-val"><span class="lang-ja">新規作成 / 復元</span><span class="lang-en">Create / Restore</span></div>
+                        <div class="kv-sub"><span class="lang-ja">BIP39（12 ワード生成、12 / 24 ワード復元）、または <strong>WIF 秘密鍵</strong> のインポートに対応。</span><span class="lang-en">Generate 12-word BIP39 mnemonics, restore 12/24 words, or import a <strong>WIF</strong> private key.</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Balance &amp; UTXO</div>
+                        <div class="kv-val"><span class="lang-ja">残高・UTXO 色分け</span><span class="lang-en">UTXO Maturity Status</span></div>
+                        <div class="kv-sub"><span class="lang-ja"><strong>送金可能</strong> と <strong>未確認 / 未成熟（101 確認）</strong> を自動判別して表示（最新 20 件優先表示）。</span><span class="lang-en">Automatically separates spendable UTXOs from unconfirmed/immature ones (101 confs for coinbase).</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">QR Receive</div>
+                        <div class="kv-val"><span class="lang-ja">受取 QR（端末内生成）</span><span class="lang-en">Local QR Generation</span></div>
+                        <div class="kv-sub"><span class="lang-ja"><span class="inline-code">qrcode</span> ライブラリでブラウザ内生成。外部の画像 API へアドレスを送りません。</span><span class="lang-en">Rendered directly on a local canvas via <span class="inline-code">qrcode</span> — no external image service used.</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">QR Scan</div>
+                        <div class="kv-val"><span class="lang-ja">カメラ QR 読取</span><span class="lang-en">Camera QR Scanner</span></div>
+                        <div class="kv-sub"><span class="lang-ja"><span class="inline-code">jsqr</span> 対応。通常のアドレスだけでなく <span class="inline-code">kotax:K...?amount=1.23</span> 形式も自動解析します。</span><span class="lang-en">Powered by <span class="inline-code">jsqr</span>. Supports plain addresses and <span class="inline-code">kotax:K...?amount=...</span> URIs.</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Safe Send</div>
+                        <div class="kv-val"><span class="lang-ja">2 段階送金確認</span><span class="lang-en">2-Step Send Flow</span></div>
+                        <div class="kv-sub"><span class="lang-ja">①「署名して確認」で TXID・手数料・お釣りを表示 &rarr; ②「ブロードキャスト」で送信。</span><span class="lang-en">1) Sign &amp; preview TXID, fee, size, and change &rarr; 2) Explicitly click Broadcast.</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Backup &amp; API</div>
+                        <div class="kv-val"><span class="lang-ja">ロック / API 切替</span><span class="lang-en">Lock &amp; Custom API</span></div>
+                        <div class="kv-sub"><span class="lang-ja">ロック / 解除 / データ消去 / 秘密情報表示に加え、自前の <span class="inline-code">ukkey3-explorer</span> URL へ切替可能。</span><span class="lang-en">Lock/unlock, wipe vault, reveal WIF/mnemonic, and switch to your own explorer API URL.</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Data Boundary (Most important!) -->
+        <section id="boundary">
+            <h2 class="section-head"><i class="fa fa-shield"></i><span class="lang-ja">3. 最重要：何が端末内で完結し、何がサーバーを通るか</span><span class="lang-en">3. Crucial: Client-Side vs. Server Data Boundary</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    ウォレットの秘密情報やユーザーデータは <strong>サーバーに一切保持していません</strong>。フロントエンド（<a href="https://wallet.ukkey3.space/" target="_blank" rel="noopener noreferrer">wallet.ukkey3.space</a>）は <strong>GitHub Pages の静的ファイル配信のみ</strong> なので、そもそも DB やサーバー側ストレージがありません。
+                </p>
+                <p class="lang-en">
+                    <strong>No wallet secrets or user accounts are ever stored on a server.</strong> The frontend (<a href="https://wallet.ukkey3.space/" target="_blank" rel="noopener noreferrer">wallet.ukkey3.space</a>) is purely static files served from GitHub Pages with no database or server-side storage.
+                </p>
+
+                <div class="boundary-grid" aria-label="Data boundary diagram">
+                    <div class="b-box local">
+                        <span class="b-badge"><i class="fa fa-lock"></i> <span class="lang-ja">端末（ブラウザ）内だけ</span><span class="lang-en">Your Browser Only</span></span>
+                        <div class="b-title"><span class="lang-ja">絶対に外へ出ない処理</span><span class="lang-en">Never Leaves Your Device</span></div>
+                        <ul>
+                            <li><span class="lang-ja">BIP39 ニーモニック / 秘密鍵（WIF）の生成・復元</span><span class="lang-en">BIP39 mnemonic &amp; WIF generation / recovery</span></li>
+                            <li><span class="lang-ja">パスフレーズによる暗号化・復号（<span class="inline-code">localStorage</span> に <strong>AES-256-GCM</strong> 保存）</span><span class="lang-en">Passphrase encryption / decryption (<strong>AES-256-GCM</strong> in <span class="inline-code">localStorage</span>)</span></li>
+                            <li><span class="lang-ja">トランザクションの構築・署名処理（ECDSA secp256k1）</span><span class="lang-en">Transaction building &amp; signing (secp256k1)</span></li>
+                            <li><span class="lang-ja">受取 QR コードの生成・カメラ映像の QR 解析</span><span class="lang-en">Receive QR rendering &amp; camera QR decoding</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="b-mid">
+                        <i class="fa fa-exchange"></i>
+                        <span class="lang-ja">公開データのみ<br>通過・破棄</span>
+                        <span class="lang-en">Public data<br>relay only</span>
+                    </div>
+
+                    <div class="b-box server">
+                        <span class="b-badge"><i class="fa fa-cloud"></i> ukkey3-explorer API</span>
+                        <div class="b-title"><span class="lang-ja">通過するもの（保存なし）</span><span class="lang-en">Relayed Only (Not Saved)</span></div>
+                        <ul>
+                            <li><span class="lang-ja"><strong>残高・UTXO 取得</strong>：<span class="inline-code">GET /api/utxos/:address</span>（<strong>公開アドレスのみ</strong>）</span><span class="lang-en"><strong>Balance / UTXO</strong>: <span class="inline-code">GET /api/utxos/:address</span> (<strong>public address only</strong>)</span></li>
+                            <li><span class="lang-ja"><strong>送金時</strong>：<span class="inline-code">POST /api/broadcast</span>（ブラウザで署名済みの生 TX <span class="inline-code">hex</span> のみ &rarr; そのまま <span class="inline-code">kotaxd</span> へ中継して破棄）</span><span class="lang-en"><strong>Broadcast</strong>: <span class="inline-code">POST /api/broadcast</span> (signed raw TX <span class="inline-code">hex</span> only &rarr; relayed to <span class="inline-code">kotaxd</span> and discarded)</span></li>
+                            <li><span class="lang-ja"><strong>レート制限用</strong>：接続元 IP をメモリ上に<strong>約 60 秒間だけ</strong>保持して自動削除（DB・ファイル保存なし）</span><span class="lang-en"><strong>Rate limiting</strong>: caller IP held in RAM for <strong>~60 seconds</strong> only and auto-expired</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="callout">
+                    <i class="fa fa-info-circle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>正直なログ注記：</strong> 通常の Web サーバーと同様、Nginx / Express の標準アクセスログに「アクセス時刻・接続元 IP・リクエスト URL（公開アドレス）」が残ることはあります。<strong>秘密鍵・ニーモニック・パスフレーズがサーバーへ送られることは一切ありません。</strong></span>
+                        <span class="lang-en"><strong>Honest logging note:</strong> Like any standard web server, Nginx / Express access logs may record timestamps, client IPs, and requested URLs (public addresses). <strong>Private keys, mnemonics, and passphrases are never transmitted to any server.</strong></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Cryptography & Libraries -->
+        <section id="crypto">
+            <h2 class="section-head"><i class="fa fa-key"></i><span class="lang-ja">4. 暗号設計 &amp; 使用ライブラリ（Zero WASM）</span><span class="lang-en">4. Cryptography &amp; Zero-WASM Libraries</span></h2>
+            <div class="card">
+                <h3><span class="lang-ja">ローカル暗号化ボールト（<span class="inline-code">src/core/storage.js</span>）</span><span class="lang-en">Local Encrypted Vault (<span class="inline-code">src/core/storage.js</span>)</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">項目</span><span class="lang-en">Parameter</span></th>
+                                <th><span class="lang-ja">実装値</span><span class="lang-en">Value</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono">localStorage Key</td><td class="mono hl-cyan">kotax_pwa_wallet_vault_v1</td></tr>
+                            <tr><td class="mono">Cipher</td><td class="mono hl-emerald">AES-256-GCM (Web Crypto API, 12-byte random IV)</td></tr>
+                            <tr><td class="mono">KDF</td><td class="mono hl-gold">PBKDF2-SHA256 (150,000 iterations, 16-byte random salt)</td></tr>
+                            <tr><td class="mono">Passphrase Policy</td><td><span class="lang-ja">6 文字以上（端末ごとに必ず長めの設定をおすすめします）</span><span class="lang-en">Minimum 6 characters (longer is strongly recommended)</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3><span class="lang-ja">Pure JS 暗号ライブラリ（WASM 不使用）</span><span class="lang-en">Pure-JS Libraries (Zero WASM)</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Package</th>
+                                <th><span class="lang-ja">役割</span><span class="lang-en">Purpose</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td class="mono hl-cyan">@scure/bip39</td><td><span class="lang-ja">英語 12 / 24 ワード ニーモニック生成・検証・シード変換</span><span class="lang-en">English 12/24-word mnemonic generation, validation &amp; seed</span></td></tr>
+                            <tr><td class="mono hl-cyan">@scure/bip32</td><td><span class="lang-ja">HD ウォレット鍵導出（<span class="inline-code">m/44'/5'/0'/0/0</span>）</span><span class="lang-en">HD key derivation (<span class="inline-code">m/44'/5'/0'/0/0</span>)</span></td></tr>
+                            <tr><td class="mono hl-cyan">@noble/secp256k1</td><td><span class="lang-ja">楕円曲線署名（<span class="inline-code">lowS: true</span>、同期署名対応）</span><span class="lang-en">secp256k1 signing (<span class="inline-code">lowS: true</span>)</span></td></tr>
+                            <tr><td class="mono hl-cyan">@noble/hashes</td><td><span class="lang-ja"><span class="inline-code">SHA-256</span> / <span class="inline-code">RIPEMD-160</span> / <span class="inline-code">HMAC-SHA256</span></span><span class="lang-en"><span class="inline-code">SHA-256</span>, <span class="inline-code">RIPEMD-160</span>, <span class="inline-code">HMAC-SHA256</span></span></td></tr>
+                            <tr><td class="mono hl-cyan">@scure/base</td><td><span class="lang-ja">Base58Check エンコード／デコード</span><span class="lang-en">Base58Check encoding / decoding</span></td></tr>
+                            <tr><td class="mono hl-gold">qrcode / jsqr</td><td><span class="lang-ja">受取 QR コード生成（Canvas）＆ カメラ QR 読取</span><span class="lang-en">Local QR canvas generation &amp; camera QR scanning</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="text-muted" style="margin-top:12px;">
+                    <span class="lang-ja"><strong>Service Worker（<span class="inline-code">public/sw.js</span>）</strong>：キャッシュ対象はアプリ本体（<span class="inline-code">kotax-wallet-shell-v2</span>）のみで、<span class="inline-code">/api/</span> や非 GET リクエストは常に最新ネットワークへ接続します。</span>
+                    <span class="lang-en"><strong>Service Worker (<span class="inline-code">public/sw.js</span>)</strong>: Caches only the static app shell (<span class="inline-code">kotax-wallet-shell-v2</span>); <span class="inline-code">/api/</span> and non-GET requests always go to the network.</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- 5. Mainnet Parameters & TX Engine -->
+        <section id="params">
+            <h2 class="section-head"><i class="fa fa-sliders"></i><span class="lang-ja">5. KotaX Mainnet パラメータ &amp; トランザクション仕様</span><span class="lang-en">5. Mainnet Parameters &amp; Transaction Engine</span></h2>
+            <div class="card">
+                <div class="kv-grid">
+                    <div class="kv-tile">
+                        <div class="kv-label">P2PKH / P2SH / WIF</div>
+                        <div class="kv-val hl-cyan">45 / 48 / 173</div>
+                        <div class="kv-sub"><span class="lang-ja"><span class="inline-code">K...</span> / <span class="inline-code">L...</span> アドレス（<span class="inline-code">chainparams.cpp</span> 照合済み）</span><span class="lang-en"><span class="inline-code">K...</span> / <span class="inline-code">L...</span> addresses (verified vs. <span class="inline-code">chainparams.cpp</span>)</span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">BIP44 Path</div>
+                        <div class="kv-val">m/44'/5'/0'/0/0</div>
+                        <div class="kv-sub"><span class="lang-ja">Dash / KotaX 系の coin type <span class="inline-code">5</span> を採用</span><span class="lang-en">Uses Dash/KotaX coin type <span class="inline-code">5</span></span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Fee Rate / Min Fee</div>
+                        <div class="kv-val">10 sat/B (min 1,000)</div>
+                        <div class="kv-sub"><span class="lang-ja">最低手数料 <span class="inline-code">0.00001 KTXC</span>。サイズ見積り：<span class="inline-code">10 + 148*in + 34*out</span></span><span class="lang-en">Min <span class="inline-code">0.00001 KTXC</span>; size estimate <span class="inline-code">10 + 148*in + 34*out</span></span></div>
+                    </div>
+                    <div class="kv-tile">
+                        <div class="kv-label">Maturity &amp; Dust</div>
+                        <div class="kv-val">101 conf / 546 sat</div>
+                        <div class="kv-sub"><span class="lang-ja">Coinbase は 101 確認、通常 TX・お釣りは 1 確認で送金可。546 未満のお釣りは手数料に統合。</span><span class="lang-en">Coinbase needs 101 confs; regular TXs 1 conf. Change below 546 sat folds into fee.</span></div>
+                    </div>
+                </div>
+                <ul style="margin-top:14px;">
+                    <li><span class="lang-ja"><strong>UTXO 選択</strong>：金額が大きい順（Largest-first）で入力数と手数料を最小化します。</span><span class="lang-en"><strong>UTXO selection</strong>: Largest-first greedy algorithm to keep input count and fees small.</span></li>
+                    <li><span class="lang-ja"><strong>署名形式</strong>：Strict <strong>BIP66</strong> 正規 DER エンコード ＋ <span class="inline-code">lowS: true</span> ＋ <span class="inline-code">SIGHASH_ALL (0x01)</span>（<span class="inline-code">version = 2</span>）。</span><span class="lang-en"><strong>Signing</strong>: Strict <strong>BIP66</strong> canonical DER, <span class="inline-code">lowS: true</span>, <span class="inline-code">SIGHASH_ALL (0x01)</span>, TX version 2.</span></li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 6. Verification & CI/CD -->
+        <section id="verify">
+            <h2 class="section-head"><i class="fa fa-check-square-o"></i><span class="lang-ja">6. 検証スクリプト &amp; 自動ビルド（オープンソースの透明性）</span><span class="lang-en">6. Verification Scripts &amp; CI/CD Transparency</span></h2>
+            <div class="card">
+                <p class="lang-ja">
+                    公開リポジトリ <a href="https://github.com/ukkeyHG/kotax-wallet" target="_blank" rel="noopener noreferrer">ukkeyHG/kotax-wallet</a> は <strong>GitHub Actions</strong>（Node.js 22 / <span class="inline-code">npm ci</span> &rarr; <span class="inline-code">npm run build</span>）で自動ビルドされ、静的ファイル（<span class="inline-code">dist/</span>）のみが GitHub Pages にデプロイされます。手元の <span class="inline-code">kotaxd</span> で実機検証するスクリプトも同梱しています。
+                </p>
+                <p class="lang-en">
+                    <a href="https://github.com/ukkeyHG/kotax-wallet" target="_blank" rel="noopener noreferrer">ukkeyHG/kotax-wallet</a> builds automatically via <strong>GitHub Actions</strong> (Node.js 22) and deploys only static <span class="inline-code">dist/</span> files to GitHub Pages. It includes two local verification scripts against <span class="inline-code">kotaxd</span>:
+                </p>
+
+                <div class="code-box">
+                    <code id="cmd-wallet-verify">npm run verify:keys   # Validate address &amp; WIF descriptor match against kotaxd
+npm run verify:tx     # End-to-end regtest UTXO -&gt; sign -&gt; sendrawtransaction test</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-wallet-verify">Copy</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. Safety Checklist -->
+        <section id="safety">
+            <h2 class="section-head"><i class="fa fa-lock"></i><span class="lang-ja">7. 安全に使うための注意点（初心者チェックリスト）</span><span class="lang-en">7. Safety Checklist</span></h2>
+            <div class="card">
+                <div class="callout warn" style="margin-top:0;">
+                    <i class="fa fa-exclamation-triangle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>ブラウザのデータ消去に注意：</strong> 暗号化データはブラウザの <span class="inline-code">localStorage</span> に保存されます。「履歴・サイトデータの消去」や端末変更を行うと復元できなくなるため、<strong>作成したら必ず最初に 12 ワードを紙に控えて保管してください。</strong></span>
+                        <span class="lang-en"><strong>Watch out for clearing browser data:</strong> Your encrypted vault lives in <span class="inline-code">localStorage</span>. Clearing site data wipes it, so <strong>always write down your 12-word mnemonic offline right away.</strong></span>
+                    </div>
+                </div>
+                <ul class="checklist">
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">12 ワードのニーモニック（または WIF）を<strong>紙などのオフライン媒体</strong>にバックアップした</span><span class="lang-en">Backed up your 12-word mnemonic (or WIF) offline on paper.</span></span>
+                    </li>
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">最初は<strong>少額で送受信テスト</strong>を行い、Explorer で反映を確認してから使う</span><span class="lang-en">Tested with a small amount first and confirmed on the Explorer.</span></span>
+                    </li>
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">アクセスする URL が公式の <strong><span class="inline-code">https://wallet.ukkey3.space/</span></strong> か確認している</span><span class="lang-en">Verified you are visiting the official <strong><span class="inline-code">https://wallet.ukkey3.space/</span></strong> URL.</span></span>
+                    </li>
+                    <li>
+                        <i class="fa fa-check-circle"></i>
+                        <span><span class="lang-ja">大口の長期保管やマスターノードの担保にはデスクトップ版 <strong><span class="inline-code">kotax-qt</span></strong> を併用する</span><span class="lang-en">Use desktop <strong><span class="inline-code">kotax-qt</span></strong> for large holdings or masternode collateral.</span></span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./wallet.html"><span class="lang-ja">PWA ウォレット</span><span class="lang-en">PWA Wallet</span></a> &middot;
+            <a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a> &middot;
+            <a href="./instantsend.html">InstantSend</a> &middot;
+            <a href="./coinjoin.html">CoinJoin</a> &middot;
+            <a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a> &middot;
+            <a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a> &middot;
+            <a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
