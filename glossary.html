@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, Glossary, Blockchain, L1, PoW, PoS, GhostRider, Masternode, Quorum, InstantSend, ChainLocks">
+    <meta name="description" content="Beginner-friendly glossary for KotaX Core (KTXC) and blockchain terminology: L1, L2, PoW, PoS, GhostRider, DGW v3, DIP3 masternodes, Quorum (LLMQ), InstantSend, ChainLocks, and more.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>Glossary — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(34, 211, 238, 0.13), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(143, 128, 201, 0.11), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.1);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 24px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.75;
+            max-width: 780px;
+        }
+
+        /* Search bar */
+        .search-wrap {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1 1 280px;
+            max-width: 460px;
+        }
+
+        .search-box i.fa {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 14px 10px 38px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-input);
+            color: var(--text-bright);
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.18s ease;
+        }
+
+        .search-input:focus { border-color: var(--border-glow); }
+
+        .cat-jumps {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .cat-chip {
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border);
+            transition: all 0.15s ease;
+        }
+
+        .cat-chip:hover {
+            color: var(--text-bright);
+            border-color: var(--border-glow);
+            background: var(--accent-cyan-soft);
+        }
+
+        .match-count {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        section { margin-bottom: 32px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .term-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 12px;
+        }
+
+        .term-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-card);
+            scroll-margin-top: 84px;
+            transition: border-color 0.18s ease;
+        }
+
+        .term-card:target {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 2px rgba(79, 179, 200, 0.25), var(--shadow-card);
+        }
+
+        .term-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .term-title {
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .term-tag {
+            flex: 0 0 auto;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--accent-cyan-soft);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.28);
+        }
+
+        .term-tag.gold {
+            background: var(--accent-gold-soft);
+            color: var(--accent-gold);
+            border-color: rgba(207, 163, 85, 0.32);
+        }
+
+        .term-tag.green {
+            background: var(--accent-emerald-soft);
+            color: var(--accent-emerald);
+            border-color: rgba(78, 168, 133, 0.32);
+        }
+
+        .term-body {
+            margin: 0;
+            font-size: 0.87rem;
+            line-height: 1.68;
+            color: var(--text-secondary);
+        }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.22);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.82em;
+            color: var(--accent-cyan);
+        }
+
+        .empty-msg {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.81rem; }
+
+        @media (max-width: 680px) {
+            .page-hero { padding: 24px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
+                    <li><a href="./instantsend.html">InstantSend</a></li>
+                    <li><a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a></li>
+                    <li><a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a></li>
+                    <li><a href="./glossary.html" class="active"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-book"></i> <span class="lang-ja">初心者向け・すぐ引ける</span><span class="lang-en">Beginner Reference</span></div>
+            <h1><span class="lang-ja">用語集（Glossary）</span><span class="lang-en">Glossary</span></h1>
+            <p class="lang-ja">
+                公式サイトや技術解説に出てくる <strong>「L1」「PoW」「Quorum」「DIP3」</strong> などの専門用語を、できるだけかみ砕いてまとめました。気になる言葉は下の検索ボックスからすぐに絞り込めます。
+            </p>
+            <p class="lang-en">
+                Plain-language definitions for terms used across the KotaX Core docs — including <strong>L1, PoW, PoS, Quorum, and DIP3</strong>. Use the search box below to filter instantly.
+            </p>
+
+            <div class="search-wrap">
+                <div class="search-box">
+                    <i class="fa fa-search"></i>
+                    <input type="search" id="glossary-search" class="search-input" placeholder="L1, PoW, Quorum, BLS..." aria-label="Filter glossary terms">
+                </div>
+                <div class="cat-jumps">
+                    <a class="cat-chip" href="#cat-basics"><span class="lang-ja">基本</span><span class="lang-en">Basics</span></a>
+                    <a class="cat-chip" href="#cat-mining"><span class="lang-ja">マイニング</span><span class="lang-en">Mining</span></a>
+                    <a class="cat-chip" href="#cat-mn"><span class="lang-ja">MN・送金</span><span class="lang-en">MN &amp; TX</span></a>
+                </div>
+                <span class="match-count" id="match-count"></span>
+            </div>
+        </section>
+
+        <!-- Category 1: Basics -->
+        <section id="cat-basics" data-glossary-section>
+            <h2 class="section-head"><i class="fa fa-cubes"></i><span class="lang-ja">1. ブロックチェーンの基本</span><span class="lang-en">1. Blockchain Basics</span></h2>
+            <div class="term-grid">
+                <article class="term-card" id="l1">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">L1（レイヤー 1）</span><span class="lang-en">L1 (Layer 1)</span></span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">Bitcoin や KotaX Core のように、<strong>独自のブロックチェーン本体</strong>を持って取引を直接記録するネットワークのことです。ERC-20 トークンなどのように「他人のチェーン上に乗る通貨」と区別して呼びます。</span><span class="lang-en">A base-layer network with its <strong>own independent blockchain</strong> (like Bitcoin or KotaX Core), as opposed to tokens issued on top of another chain.</span></p>
+                </article>
+                <article class="term-card" id="l2">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">L2（レイヤー 2）</span><span class="lang-en">L2 (Layer 2)</span></span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">Bitcoin の Lightning Network のように、L1 の上で動いて送金スピードを上げたり手数料を下げたりする<strong>補助的な仕組み</strong>です。</span><span class="lang-en">A secondary protocol built on top of an L1 (e.g., Bitcoin's Lightning Network) to increase speed or reduce fees.</span></p>
+                </article>
+                <article class="term-card" id="pow">
+                    <div class="term-head"><span class="term-title">PoW（Proof of Work）</span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">「計算作業の証明」でブロックを作る仕組み。マイナーが CPU や専用機で計算競争を行い、最初に見つけた人がブロック報酬を受け取ります。Bitcoin や KotaX Core（GhostRider）が採用しています。</span><span class="lang-en">Consensus through computational work. Miners compete to solve hashes; the winner proposes the next block and earns the reward. Used by Bitcoin and KotaX Core.</span></p>
+                </article>
+                <article class="term-card" id="pos">
+                    <div class="term-head"><span class="term-title">PoS（Proof of Stake）</span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">参考用語。「保有・預け入れ量（ステーク）」に応じてブロックを作る権利を得る仕組みです。KotaX Core の基盤は <strong>PoW</strong> ですが、マスターノード機能（DIP3）では担保コインを預けてネットワーク維持に参加します。</span><span class="lang-en">For reference: consensus where block producers are chosen based on staked coins instead of hashing power. KotaX Core itself uses <strong>PoW</strong> for mining, paired with collateral-backed DIP3 masternodes.</span></p>
+                </article>
+                <article class="term-card" id="hash">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">ハッシュ関数</span><span class="lang-en">Hash Function</span></span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">どんな長さのデータも固定長の英数字（指紋のような値）に変換する計算。1 文字変えるだけで結果がまったく別物になり、元のデータを逆算できません。</span><span class="lang-en">Turns any input into a fixed-length fingerprint. Changing even 1 bit completely alters the output, and it cannot be reversed.</span></p>
+                </article>
+                <article class="term-card" id="block">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">ブロック &amp; チェーン</span><span class="lang-en">Block &amp; Chain</span></span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">送金データを束ねた「箱」がブロック。各ブロックに「1 つ前のブロックのハッシュ」が入って鎖のようにつながるため、過去を書き換えると以降すべてが矛盾します。</span><span class="lang-en">Each block bundles transactions and embeds the previous block's hash, forming a tamper-evident chain.</span></p>
+                </article>
+                <article class="term-card" id="merkle">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">マークルルート</span><span class="lang-en">Merkle Root</span></span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">ブロック内の全トランザクションをトーナメント状にハッシュ化してまとめた 1 本の要約値。改ざんがないか高速に確かめられます。</span><span class="lang-en">A single root hash summarizing every transaction in a block via pairwise hashing.</span></p>
+                </article>
+                <article class="term-card" id="utxo">
+                    <div class="term-head"><span class="term-title">UTXO</span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">「まだ使われていないお札（残高のかたまり）」のこと。Bitcoin や KotaX Core では、ウォレット残高はこの UTXO の合計で管理されます。マスターノードの担保（10,000 KTXC）も 1 枚の UTXO として扱います。</span><span class="lang-en">Unspent Transaction Output — think of individual "bills" inside your wallet. A masternode collateral (10,000 KTXC) must be one exact UTXO.</span></p>
+                </article>
+                <article class="term-card" id="halving">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">半減期 / 報酬減衰</span><span class="lang-en">Halving / Emission Decay</span></span><span class="term-tag">Basics</span></div>
+                    <p class="term-body"><span class="lang-ja">新規発行されるブロック報酬が段階的に減るルール。Bitcoin は 4 年ごとに <strong>-50%（半減）</strong>、KotaX Core は約 1 年ごとに <strong>-25%</strong> ずつゆるやかに減ります。</span><span class="lang-en">Scheduled reductions in block rewards. Bitcoin halves (-50%) every 4 years; KotaX Core decays by -25% every year (175,200 blocks).</span></p>
+                </article>
+            </div>
+        </section>
+
+        <!-- Category 2: Mining -->
+        <section id="cat-mining" data-glossary-section>
+            <h2 class="section-head"><i class="fa fa-microchip"></i><span class="lang-ja">2. マイニングの用語</span><span class="lang-en">2. Mining Terms</span></h2>
+            <div class="term-grid">
+                <article class="term-card" id="ghostrider">
+                    <div class="term-head"><span class="term-title">GhostRider</span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja">KotaX Core が採用する CPU 向け PoW アルゴリズム（Raptoreum 由来）。15 種のコア関数と 6 種のメモリ重視ハッシュ（Cryptonight）を毎ブロック混ぜて計算します。</span><span class="lang-en">The CPU-focused PoW algorithm used by KotaX Core (originating from Raptoreum). Combines 15 core hashes and memory-hard Cryptonight variants each block.</span></p>
+                </article>
+                <article class="term-card" id="asic">
+                    <div class="term-head"><span class="term-title">ASIC</span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja">特定の計算（例：Bitcoin の SHA-256）だけに特化した超高効率の専用マシン。個人 PC では太刀打ちできないため、CPU 向けコインでは ASIC が有利になりにくい設計が選ばれます。</span><span class="lang-en">Application-Specific Integrated Circuit — specialized hardware built solely to mine one algorithm far faster than general CPUs.</span></p>
+                </article>
+                <article class="term-card" id="nbits">
+                    <div class="term-head"><span class="term-title">Nonce / nBits / Target</span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja"><span class="inline-code">nBits</span> は「この数値以下を出せば当たり」という目標値（Target）の圧縮表記。マイナーは当たりが出るまで <span class="inline-code">Nonce</span> という数字をひたすら変えて計算します。</span><span class="lang-en"><span class="inline-code">nBits</span> encodes the target threshold; miners increment the <span class="inline-code">Nonce</span> until the block hash drops below it.</span></p>
+                </article>
+                <article class="term-card" id="dgw3">
+                    <div class="term-head"><span class="term-title">DGW v3</span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja">Dark Gravity Wave v3。過去 24 ブロックの所要時間から、<strong>毎ブロック</strong>採掘難易度をなめらかに調整する仕組み（Dash 由来）。</span><span class="lang-en">Dark Gravity Wave v3 — smoothly retargets mining difficulty every single block based on the last 24 blocks.</span></p>
+                </article>
+                <article class="term-card" id="rescue">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">30 分難易度救済</span><span class="lang-en">30-Min Difficulty Rescue</span></span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja">KotaX Core 独自の安全装置。前のブロックから 30 分以上掘れないと、30 分ごとに難易度を 4 倍ずつ自動で緩和し、ハッシュ急落でチェーンが止まるのを防ぎます。</span><span class="lang-en">KotaX Core's safeguard: if 30 minutes pass without a block, difficulty automatically relaxes 4&times; per 30-min step so the chain never stalls.</span></p>
+                </article>
+                <article class="term-card" id="coinbase">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">Coinbase 成熟（101 確認）</span><span class="lang-en">Coinbase Maturity (101)</span></span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja">掘りたてのブロック報酬は、分岐（孤立ブロック）に備えて <strong>101 確認（約 5 時間）</strong> 経過してから送金できるようになるルールです。</span><span class="lang-en">Newly mined rewards cannot be spent until 101 confirmations (~5 hours) pass, protecting against short reorgs.</span></p>
+                </article>
+                <article class="term-card" id="stratum">
+                    <div class="term-head"><span class="term-title">Stratum</span><span class="term-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja">マイナー（PC）とマイニングプールが仕事と結果（シェア）をやり取りするための通信ルール。KotaX 公式プールはポート <span class="inline-code">4001</span> で待ち受けています。</span><span class="lang-en">The protocol miners use to receive work and submit shares to a mining pool (port <span class="inline-code">4001</span> on the official pool).</span></p>
+                </article>
+                <article class="term-card" id="solo-pool">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">ソロ / プールマイニング</span><span class="lang-en">Solo vs Pool Mining</span></span><span class="lang-tag gold">Mining</span></div>
+                    <p class="term-body"><span class="lang-ja"><strong>ソロ</strong>は 1 人で掘り当てて報酬を独り占めする方式（当たらない期間は 0）。<strong>プール</strong>はみんなで力を合わせて掘り、貢献度（シェア）に応じて山分けする方式で初心者向きです。</span><span class="lang-en"><strong>Solo</strong> mining keeps 100% of blocks you find (high variance). <strong>Pool</strong> mining shares rewards proportionally based on submitted shares (beginner-friendly).</span></p>
+                </article>
+            </div>
+        </section>
+
+        <!-- Category 3: Masternode & TX -->
+        <section id="cat-mn" data-glossary-section>
+            <h2 class="section-head"><i class="fa fa-server"></i><span class="lang-ja">3. マスターノード &amp; 送金の用語</span><span class="lang-en">3. Masternode &amp; Transaction Terms</span></h2>
+            <div class="term-grid">
+                <article class="term-card" id="dip3">
+                    <div class="term-head"><span class="term-title">DIP3</span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">Dash Improvement Proposal 3。「決定論的マスターノード」の仕様。ブロックチェーン上でノードを登録・管理し、<strong>担保を手元の PC に保管したまま</strong> VPS を動かせる安全な仕組みです。</span><span class="lang-en">Deterministic Masternode Lists (from Dash). Nodes are registered on-chain so you keep collateral safely in your local wallet while running a wallet-free VPS.</span></p>
+                </article>
+                <article class="term-card" id="collateral">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">担保（Collateral）</span><span class="lang-en">Collateral</span></span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">マスターノードを動かすためにウォレットに預けておく一定量のコイン（Regular MN は <span class="inline-code">10,000 KTXC</span>、Evo Node は <span class="inline-code">40,000 KTXC</span>）。いつでも動かして解除できます。</span><span class="lang-en">Coins kept in your own wallet to back a masternode (<span class="inline-code">10,000</span> for Regular, <span class="inline-code">40,000 KTXC</span> for Evo). You can unlock them anytime by spending the UTXO.</span></p>
+                </article>
+                <article class="term-card" id="bls">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">BLS キー（オペレーターキー）</span><span class="lang-en">BLS Key (Operator Key)</span></span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">VPS に持たせる「担当サーバーの合鍵」。InstantSend などの署名に使いますが、<strong>あなたの担保コインを盗むことはできません</strong>。</span><span class="lang-en">The signing key stored on your VPS to operate the node and sign quorum votes. It <strong>cannot</strong> spend your collateral coins.</span></p>
+                </article>
+                <article class="term-card" id="quorum">
+                    <div class="term-head"><span class="term-title">Quorum（LLMQ）</span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">日本語で「定足数（少人数の承認チーム）」。KotaX Core ではマスターノード <strong>3 台</strong>のうち <strong>2 台以上</strong>が OK と署名したら即座に確定とみなす多数決の仕組みです。</span><span class="lang-en">Long-Living Masternode Quorum — a small approval committee. On KotaX Core, <strong>2 of 3</strong> selected masternodes signing OK finalizes a lock immediately.</span></p>
+                </article>
+                <article class="term-card" id="instantsend">
+                    <div class="term-head"><span class="term-title">InstantSend（islock）</span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">ブロックに掘られる前に Quorum が送金をロックし、二重支払いを防いで<strong>即時確定</strong>に近づける仕組み。<a href="./instantsend.html">解説ページはこちら</a>。</span><span class="lang-en">Locks transactions before mining using a quorum signature to prevent double-spends. <a href="./instantsend.html">Read the deep-dive</a>.</span></p>
+                </article>
+                <article class="term-card" id="chainlocks">
+                    <div class="term-head"><span class="term-title">ChainLocks</span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">Quorum が承認したブロックを巻き戻し不可にする仕組み。これにより <strong>51% 攻撃によるチェーン改ざん（Reorg）</strong> を防ぎます。</span><span class="lang-en">Signs mined blocks via a quorum so they cannot be reorganized, protecting against 51% attacks.</span></p>
+                </article>
+                <article class="term-card" id="reorg">
+                    <div class="term-head"><span class="term-title"><span class="lang-ja">Reorg（巻き戻し）</span><span class="lang-en">Reorg (Reorganization)</span></span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">ブロックチェーンが一時的に枝分かれしたあと、より長い（作業量が多い）側が採用されて、短い側のブロックが取り消されること。</span><span class="lang-en">When a competing chain branch overtakes the current tip and replaces recent blocks.</span></p>
+                </article>
+                <article class="term-card" id="spork">
+                    <div class="term-head"><span class="term-title">Spork</span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">ハードフォークせずに InstantSend などの特定機能を安全に ON/OFF できる、Dash 由来のリモート切り替えスイッチ（例：<span class="inline-code">SPORK_2_INSTANTSEND_ENABLED</span>）。</span><span class="lang-en">A network-level toggle (inherited from Dash) allowing features like InstantSend to be safely enabled or disabled without a hard fork.</span></p>
+                </article>
+                <article class="term-card" id="mempool">
+                    <div class="term-head"><span class="term-title">mempool</span><span class="term-tag green">MN / TX</span></div>
+                    <p class="term-body"><span class="lang-ja">まだブロックに取り込まれていない「承認待ちトランザクションの待合室」。マスターノードは <span class="inline-code">maxmempool</span> を 300 MB 未満に下げないよう制限されています。</span><span class="lang-en">The node's waiting room for unconfirmed transactions. Masternodes must keep <span class="inline-code">maxmempool</span> at or above the 300 MB default.</span></p>
+                </article>
+            </div>
+        </section>
+
+        <div class="empty-msg" id="empty-msg">
+            <span class="lang-ja">一致する用語が見つかりませんでした。別のキーワードでお試しください。</span>
+            <span class="lang-en">No matching terms found. Try a different keyword.</span>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a> &middot;
+            <a href="./instantsend.html">InstantSend</a> &middot;
+            <a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a> &middot;
+            <a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a> &middot;
+            <a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            var input = document.getElementById('glossary-search');
+            var countEl = document.getElementById('match-count');
+            var emptyEl = document.getElementById('empty-msg');
+            var cards = Array.prototype.slice.call(document.querySelectorAll('.term-card'));
+            var sections = Array.prototype.slice.call(document.querySelectorAll('[data-glossary-section]'));
+
+            function applyFilter() {
+                var q = (input.value || '').trim().toLowerCase();
+                var total = 0;
+                sections.forEach(function (sec) {
+                    var visibleInSec = 0;
+                    sec.querySelectorAll('.term-card').forEach(function (card) {
+                        var hit = !q || card.textContent.toLowerCase().indexOf(q) !== -1;
+                        card.style.display = hit ? '' : 'none';
+                        if (hit) { visibleInSec++; total++; }
+                    });
+                    sec.style.display = visibleInSec > 0 ? '' : 'none';
+                });
+                countEl.textContent = q ? (total + ' / ' + cards.length) : (cards.length + ' terms');
+                emptyEl.style.display = total === 0 ? 'block' : 'none';
+            }
+
+            input.addEventListener('input', applyFilter);
+            applyFilter();
+        })();
+    </script>
+</body>
+</html>
