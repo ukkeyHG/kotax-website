@@ -1,0 +1,1696 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="KotaX Core, KTXC, Vanity Address, kotax-vanitygen, Base58Check, importdescriptors, BIP-380, Custom Address">
+    <meta name="description" content="Guide to creating custom KTXC vanity addresses with kotax-vanitygen v1.0.0: Base58Check prefix rules, in-browser prefix checker, safe CLI commands, and 1-step importdescriptors import for KotaX Core Qt.">
+    <link rel="shortcut icon" href="./favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <title>Vanity Address Guide — KotaX Core (KTXC)</title>
+    <style>
+        :root {
+            --bg-base: #070b14;
+            --bg-surface: #0c1222;
+            --bg-card: rgba(17, 25, 45, 0.86);
+            --bg-card-hover: rgba(23, 35, 62, 0.96);
+            --bg-input: #060b16;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(148, 163, 184, 0.28);
+            --border-glow: rgba(79, 179, 200, 0.45);
+            --text-primary: #cdd6e2;
+            --text-bright: #e6edf5;
+            --text-secondary: #8b9bb0;
+            --text-muted: #68788f;
+            --accent-cyan: #4fb3c8;
+            --accent-cyan-soft: rgba(79, 179, 200, 0.13);
+            --accent-gold: #cfa355;
+            --accent-gold-soft: rgba(207, 163, 85, 0.13);
+            --accent-emerald: #4ea885;
+            --accent-emerald-soft: rgba(78, 168, 133, 0.13);
+            --accent-rose: #d46a7e;
+            --accent-rose-soft: rgba(212, 106, 126, 0.13);
+            --accent-purple: #8f80c9;
+            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-lg: 18px;
+            --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+            --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            font-family: var(--font-sans);
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-primary);
+            background:
+                radial-gradient(960px 460px at 12% -6%, rgba(34, 211, 238, 0.14), transparent 60%),
+                radial-gradient(780px 400px at 88% 2%, rgba(78, 168, 133, 0.12), transparent 58%),
+                var(--bg-base);
+        }
+
+        a { color: var(--accent-cyan); text-decoration: none; transition: color 0.18s ease; }
+        a:hover { color: #7ad0e2; }
+        .mono { font-family: var(--font-mono); }
+
+        html[data-lang="en"] .lang-ja { display: none !important; }
+        html[data-lang="ja"] .lang-en { display: none !important; }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 11, 20, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-bright);
+            font-weight: 700;
+            font-size: 1.15rem;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+        }
+
+        .nav-brand img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: contain;
+            background: rgba(9, 14, 26, 0.7);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 3px;
+        }
+
+        .nav-brand-accent { color: var(--accent-cyan); }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.18s ease;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-bright);
+            background: rgba(148, 163, 184, 0.1);
+        }
+
+        .lang-switch {
+            display: inline-flex;
+            background: rgba(12, 18, 34, 0.9);
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            padding: 2px;
+            margin-left: 4px;
+        }
+
+        .lang-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        /* Main */
+        main {
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 36px 20px 64px;
+        }
+
+        .page-hero {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 32px 34px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 24px;
+        }
+
+        .kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--accent-cyan);
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.35);
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .page-hero h1 {
+            margin: 0 0 12px;
+            font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: var(--text-bright);
+        }
+
+        .page-hero p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            line-height: 1.75;
+            max-width: 820px;
+        }
+
+        .cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.18s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent-cyan);
+            color: #061019;
+        }
+
+        .btn-primary:hover { background: #7ad0e2; color: #061019; }
+
+        .btn-secondary {
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-bright);
+            border: 1px solid var(--border-strong);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-glow);
+            background: rgba(79, 179, 200, 0.14);
+            color: var(--text-bright);
+        }
+
+        .pill-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: rgba(10, 16, 30, 0.72);
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+        }
+
+        .pill i.fa { color: var(--accent-emerald); }
+
+        section { margin-bottom: 34px; scroll-margin-top: 76px; }
+
+        .section-head {
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .section-head i.fa { color: var(--accent-cyan); }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card + .card { margin-top: 16px; }
+
+        .card h3 {
+            margin: 20px 0 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+
+        .card h3:first-child { margin-top: 0; }
+
+        .card p {
+            margin: 0 0 10px;
+            font-size: 0.92rem;
+            line-height: 1.75;
+            color: var(--text-secondary);
+        }
+
+        .card ul, .card ol {
+            margin: 8px 0 0;
+            padding-left: 20px;
+            font-size: 0.9rem;
+            line-height: 1.72;
+            color: var(--text-secondary);
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        .inline-code {
+            background: rgba(79, 179, 200, 0.1);
+            border: 1px solid rgba(79, 179, 200, 0.22);
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-family: var(--font-mono);
+            font-size: 0.83em;
+            color: var(--accent-cyan);
+        }
+
+        /* Callouts */
+        .callout {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            background: rgba(78, 168, 133, 0.09);
+            border: 1px solid rgba(78, 168, 133, 0.32);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+            margin-top: 14px;
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            line-height: 1.68;
+        }
+
+        .callout i.fa { color: var(--accent-emerald); margin-top: 3px; flex: 0 0 auto; }
+
+        .callout.warn {
+            background: var(--accent-gold-soft);
+            border-color: rgba(207, 163, 85, 0.42);
+        }
+
+        .callout.warn i.fa { color: var(--accent-gold); }
+
+        .callout.danger {
+            background: var(--accent-rose-soft);
+            border-color: rgba(212, 106, 126, 0.45);
+        }
+
+        .callout.danger i.fa { color: var(--accent-rose); }
+
+        .callout ul {
+            margin: 6px 0 0;
+            padding-left: 18px;
+        }
+
+        /* Security banner */
+        .security-banner {
+            background: rgba(212, 106, 126, 0.08);
+            border: 1px solid rgba(212, 106, 126, 0.42);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .security-banner-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #e89aa9;
+            font-weight: 700;
+            font-size: 0.96rem;
+            margin-bottom: 8px;
+        }
+
+        .security-banner ul {
+            margin: 0;
+            padding-left: 20px;
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            line-height: 1.7;
+        }
+
+        .security-banner li { margin-bottom: 4px; }
+
+        /* Prefix Checker */
+        .checker-card {
+            border-color: rgba(79, 179, 200, 0.35);
+            background: linear-gradient(180deg, rgba(17, 25, 45, 0.95), rgba(11, 17, 32, 0.92));
+        }
+
+        .checker-input-row {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .checker-input-wrap {
+            flex: 1 1 260px;
+            position: relative;
+        }
+
+        .checker-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            font-family: var(--font-mono);
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text-bright);
+            letter-spacing: 0.04em;
+            outline: none;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .checker-input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px rgba(79, 179, 200, 0.18);
+        }
+
+        .checker-input.is-ok {
+            border-color: rgba(78, 168, 133, 0.7);
+        }
+
+        .checker-input.is-warn {
+            border-color: rgba(207, 163, 85, 0.75);
+        }
+
+        .checker-input.is-error {
+            border-color: rgba(212, 106, 126, 0.8);
+        }
+
+        .checker-clear-btn {
+            background: rgba(148, 163, 184, 0.1);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            padding: 0 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .checker-clear-btn:hover {
+            color: var(--text-bright);
+            border-color: var(--border-glow);
+            background: rgba(79, 179, 200, 0.12);
+        }
+
+        .sample-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-top: 12px;
+        }
+
+        .sample-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-right: 2px;
+        }
+
+        .sample-chip {
+            border: 1px solid var(--border-strong);
+            background: rgba(10, 16, 30, 0.75);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            padding: 4px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .sample-chip:hover {
+            border-color: var(--accent-cyan);
+            color: var(--accent-cyan);
+        }
+
+        .sample-chip.chip-ng {
+            border-color: rgba(212, 106, 126, 0.38);
+            color: #e29ca9;
+        }
+
+        .sample-chip.chip-ng:hover {
+            border-color: var(--accent-rose);
+            color: #f0b5c0;
+        }
+
+        .checker-result {
+            margin-top: 16px;
+            border-radius: var(--radius-sm);
+            padding: 15px 17px;
+            border: 1px solid var(--border-strong);
+            background: rgba(10, 16, 30, 0.68);
+        }
+
+        .checker-result.status-ok {
+            border-color: rgba(78, 168, 133, 0.52);
+            background: rgba(78, 168, 133, 0.08);
+        }
+
+        .checker-result.status-warn {
+            border-color: rgba(207, 163, 85, 0.52);
+            background: rgba(207, 163, 85, 0.08);
+        }
+
+        .checker-result.status-error {
+            border-color: rgba(212, 106, 126, 0.52);
+            background: rgba(212, 106, 126, 0.08);
+        }
+
+        .checker-status-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 0.96rem;
+            margin-bottom: 8px;
+        }
+
+        .status-ok .checker-status-title { color: #6ad0a7; }
+        .status-warn .checker-status-title { color: #e2bc72; }
+        .status-error .checker-status-title { color: #e89aa9; }
+        .status-idle .checker-status-title { color: var(--text-secondary); }
+
+        .checker-checks {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 8px;
+        }
+
+        .checker-checks li {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+            margin: 0;
+            font-size: 0.83rem;
+            line-height: 1.5;
+            color: var(--text-primary);
+            background: rgba(7, 11, 20, 0.48);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 6px;
+            padding: 7px 10px;
+        }
+
+        .checker-checks li.ok i.fa { color: var(--accent-emerald); }
+        .checker-checks li.ng i.fa { color: var(--accent-rose); }
+        .checker-checks li.warn i.fa { color: var(--accent-gold); }
+        .checker-checks li.info i.fa { color: var(--accent-cyan); }
+        .checker-checks li i.fa { margin-top: 2px; flex: 0 0 auto; }
+
+        .checker-detail {
+            margin-top: 10px;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .checker-cmd-block {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        .cmd-label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+
+        thead th {
+            background: rgba(10, 16, 30, 0.92);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 11px 13px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-strong);
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 10px 13px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            color: var(--text-primary);
+            vertical-align: top;
+            line-height: 1.62;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:nth-of-type(odd) td { background: rgba(12, 18, 34, 0.34); }
+        .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+        .hl-gold { color: var(--accent-gold); font-weight: 600; }
+        .hl-emerald { color: var(--accent-emerald); font-weight: 600; }
+        .hl-rose { color: #e89aa9; font-weight: 600; }
+
+        /* Badges */
+        .badge-ok, .badge-ng {
+            display: inline-block;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .badge-ok {
+            background: var(--accent-emerald-soft);
+            color: #6ad0a7;
+            border: 1px solid rgba(78, 168, 133, 0.38);
+        }
+        .badge-ng {
+            background: var(--accent-rose-soft);
+            color: #e89aa9;
+            border: 1px solid rgba(212, 106, 126, 0.38);
+        }
+
+        /* Code boxes */
+        .code-box {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            margin: 8px 0 12px;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            line-height: 1.6;
+            color: var(--accent-cyan);
+            overflow-x: auto;
+        }
+
+        .code-box code {
+            white-space: pre;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        .copy-btn {
+            flex: 0 0 auto;
+            background: rgba(79, 179, 200, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(79, 179, 200, 0.32);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-family: var(--font-mono);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .copy-btn:hover { background: rgba(79, 179, 200, 0.24); }
+
+        /* Comparison Grid */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .compare-box {
+            background: rgba(10, 16, 30, 0.65);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+        }
+
+        .compare-box.is-ok { border-color: rgba(78, 168, 133, 0.42); }
+        .compare-box.is-ng { border-color: rgba(212, 106, 126, 0.42); }
+
+        .compare-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .compare-box.is-ok .compare-title { color: #6ad0a7; }
+        .compare-box.is-ng .compare-title { color: #e89aa9; }
+
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .prefix-tag {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(7, 11, 20, 0.75);
+            border: 1px solid var(--border-strong);
+            color: var(--text-bright);
+        }
+
+        .compare-note {
+            margin-top: 10px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Step list */
+        .step-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .step-card {
+            background: rgba(10, 16, 30, 0.62);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+        }
+
+        .step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background: var(--accent-cyan-soft);
+            border: 1px solid rgba(79, 179, 200, 0.4);
+            color: var(--accent-cyan);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .step-card h4 {
+            margin: 0 0 6px;
+            font-size: 0.94rem;
+            color: var(--text-bright);
+        }
+
+        .step-card p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.62;
+        }
+
+        /* Link Grid */
+        .link-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .link-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            color: var(--text-bright);
+            transition: all 0.18s ease;
+        }
+
+        .link-card:hover {
+            border-color: var(--border-glow);
+            background: var(--bg-card-hover);
+            transform: translateY(-1px);
+            color: var(--text-bright);
+        }
+
+        .link-card-title { font-size: 0.92rem; font-weight: 700; }
+        .link-card-sub { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+
+        .site-footer {
+            margin-top: auto;
+            border-top: 1px solid var(--border);
+            background: rgba(7, 11, 20, 0.8);
+            padding: 20px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .text-muted { color: var(--text-muted); font-size: 0.81rem; }
+
+        @media (max-width: 760px) {
+            .page-hero { padding: 24px 20px; }
+            .card { padding: 18px; }
+            .checker-input { font-size: 0.96rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a class="nav-brand" href="./index.html">
+                <img src="./kotax-logo.png" alt="KotaX Core">
+                <span>KotaX <span class="nav-brand-accent">Core</span></span>
+            </a>
+            <div class="nav-right">
+                <ul class="nav-links">
+                    <li><a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a></li>
+                    <li><a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a></li>
+                    <li><a href="./instantsend.html">InstantSend</a></li>
+                    <li><a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a></li>
+                    <li><a href="./vanity.html" class="active"><span class="lang-ja">バニティ</span><span class="lang-en">Vanity</span></a></li>
+                    <li><a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a></li>
+                    <li><a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a></li>
+                </ul>
+                <div class="lang-switch" role="group" aria-label="Language">
+                    <button type="button" class="lang-btn active" data-set-lang="ja">JA</button>
+                    <button type="button" class="lang-btn" data-set-lang="en">EN</button>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Hero -->
+        <section class="page-hero">
+            <div class="kicker"><i class="fa fa-magic"></i> kotax-vanitygen v1.0.0 &middot; Custom KTXC Address</div>
+            <h1>
+                <span class="lang-ja">カスタムアドレス（バニティ）作成ガイド</span>
+                <span class="lang-en">Custom (Vanity) Address Guide</span>
+            </h1>
+            <p class="lang-ja">
+                <span class="inline-code">KFee...</span> や <span class="inline-code">KMine...</span> のように、<strong>先頭に好きな文字列を含む自分だけの KTXC アドレス</strong> をローカル PC で生成できます。<br>
+                公式ツール <span class="inline-code">kotax-vanitygen</span> の <strong><span class="inline-code">-D</span> オプション</strong> なら、KotaX Core Qt の Descriptor ウォレットへそのまま貼れる <span class="inline-code">importdescriptors</span> コマンドを 1 発で出力できます。
+            </p>
+            <p class="lang-en">
+                Generate your own personalized KTXC address with a chosen prefix like <span class="inline-code">KFee...</span> or <span class="inline-code">KMine...</span> directly on your local machine.<br>
+                With the official <span class="inline-code">kotax-vanitygen</span> <strong><span class="inline-code">-D</span> flag</strong>, you get a ready-to-paste <span class="inline-code">importdescriptors</span> command for KotaX Core Qt's Descriptor wallet in one step.
+            </p>
+
+            <div class="cta-row">
+                <a class="btn btn-primary" href="#checker">
+                    <i class="fa fa-check-circle"></i>
+                    <span class="lang-ja">プレフィックス事前チェック</span>
+                    <span class="lang-en">Prefix Pre-Checker</span>
+                </a>
+                <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-vanitygen/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">
+                    <i class="fa fa-download"></i>
+                    <span class="lang-ja">v1.0.0 ダウンロード</span>
+                    <span class="lang-en">Download v1.0.0</span>
+                </a>
+                <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-vanitygen" target="_blank" rel="noopener noreferrer">
+                    <i class="fa fa-github"></i>
+                    <span>ukkeyHG/kotax-vanitygen</span>
+                </a>
+            </div>
+
+            <div class="pill-row">
+                <span class="pill"><i class="fa fa-code-fork"></i> based on vanitygen++ v2.01</span>
+                <span class="pill"><i class="fa fa-balance-scale"></i> GNU AGPL v3</span>
+                <span class="pill"><i class="fa fa-terminal"></i> -C KTXC &amp; -D</span>
+                <span class="pill"><i class="fa fa-shield"></i> <span class="lang-ja">100% ローカル計算</span><span class="lang-en">100% Local</span></span>
+            </div>
+        </section>
+
+        <!-- Security Notice -->
+        <div class="security-banner" role="alert">
+            <div class="security-banner-title">
+                <i class="fa fa-exclamation-triangle"></i>
+                <span class="lang-ja">セキュリティに関する重要な注意</span>
+                <span class="lang-en">Important Security Notice</span>
+            </div>
+            <ul class="lang-ja">
+                <li><strong><span class="inline-code">Privkey</span> と <span class="inline-code">importdescriptors</span> の行には秘密鍵が含まれます。</strong>絶対に他人へ共有・SNS 投稿・Web 送信しないでください。</li>
+                <li>ダウンロードしたアーカイブは必ず <span class="inline-code">SHA256SUMS.txt</span> でハッシュ検証するか、ソースコードからご自身でビルドして使用してください。</li>
+                <li>作成した大切なアドレスの秘密鍵および Qt ウォレット（<span class="inline-code">wallet.dat</span>）は、必ずオフラインにバックアップしてください。</li>
+            </ul>
+            <ul class="lang-en">
+                <li><strong>Both the <span class="inline-code">Privkey</span> and <span class="inline-code">importdescriptors</span> lines contain your private key.</strong> Never share them, post them on social media, or paste them into untrusted websites.</li>
+                <li>Always verify downloaded archives against <span class="inline-code">SHA256SUMS.txt</span>, or build from source yourself.</li>
+                <li>Back up the private key and your KotaX Core Qt wallet (<span class="inline-code">wallet.dat</span>) safely offline after importing.</li>
+            </ul>
+        </div>
+
+        <!-- Interactive Prefix Checker -->
+        <section id="checker">
+            <h2 class="section-head">
+                <i class="fa fa-check-square-o"></i>
+                <span class="lang-ja">KTXC プレフィックス事前チェック欄（ブラウザ内完結・通信ゼロ）</span>
+                <span class="lang-en">KTXC Prefix Pre-Checker (In-Browser &middot; Zero Network)</span>
+            </h2>
+            <div class="card checker-card">
+                <p class="lang-ja">
+                    試したいプレフィックスを入力すると、<strong>ブラウザ内 JavaScript のみ</strong> で Base58Check のルール（禁止文字 <span class="inline-code">0 / O / I / l</span>、1 文字目 <span class="inline-code">K</span>、2 文字目 <span class="inline-code">7〜W</span>、端の <span class="inline-code">K7D〜KWY</span> 範囲）をリアルタイム判定し、コピペ用コマンドを自動生成します。
+                </p>
+                <p class="lang-en">
+                    Enter your desired prefix to validate it locally using <strong>browser-only JavaScript</strong> against KTXC Base58Check rules (forbidden <span class="inline-code">0 / O / I / l</span>, 1st char <span class="inline-code">K</span>, 2nd char <span class="inline-code">7–W</span>, and boundary range <span class="inline-code">K7D–KWY</span>), and generate ready-to-copy commands.
+                </p>
+
+                <div class="checker-input-row">
+                    <div class="checker-input-wrap">
+                        <input id="prefix-input" class="checker-input" type="text" value="KFee" maxlength="34" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="KTXC prefix">
+                    </div>
+                    <button type="button" id="prefix-clear" class="checker-clear-btn">
+                        <span class="lang-ja">クリア</span><span class="lang-en">Clear</span>
+                    </button>
+                </div>
+
+                <div class="sample-row">
+                    <span class="sample-label"><span class="lang-ja">試す:</span><span class="lang-en">Try:</span></span>
+                    <button type="button" class="sample-chip" data-sample="KFee">KFee</button>
+                    <button type="button" class="sample-chip" data-sample="KMine">KMine</button>
+                    <button type="button" class="sample-chip" data-sample="KWRk">KWRk</button>
+                    <button type="button" class="sample-chip" data-sample="K7D">K7D</button>
+                    <button type="button" class="sample-chip" data-sample="KWY">KWY</button>
+                    <button type="button" class="sample-chip chip-ng" data-sample="K7C">K7C</button>
+                    <button type="button" class="sample-chip chip-ng" data-sample="KWZ">KWZ</button>
+                    <button type="button" class="sample-chip chip-ng" data-sample="KwRk">KwRk</button>
+                    <button type="button" class="sample-chip chip-ng" data-sample="KOtx">KOtx</button>
+                    <button type="button" class="sample-chip chip-ng" data-sample="K0la">K0la</button>
+                    <button type="button" class="sample-chip chip-ng" data-sample="K123">K123</button>
+                </div>
+
+                <div id="checker-result" class="checker-result status-idle" aria-live="polite">
+                    <div class="checker-status-title" id="checker-status-title"></div>
+                    <ul class="checker-checks" id="checker-checks"></ul>
+                    <div class="checker-detail" id="checker-detail"></div>
+
+                    <div class="checker-cmd-block" id="checker-cmd-block" style="display:none;">
+                        <div class="cmd-label">Windows (PowerShell / cmd)</div>
+                        <div class="code-box">
+                            <code id="gen-cmd-win"></code>
+                            <button type="button" class="copy-btn" data-copy-target="gen-cmd-win">Copy</button>
+                        </div>
+                        <div class="cmd-label">Linux / macOS</div>
+                        <div class="code-box" style="margin-bottom:0;">
+                            <code id="gen-cmd-unix"></code>
+                            <button type="button" class="copy-btn" data-copy-target="gen-cmd-unix">Copy</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- What is a Vanity Address & Rules -->
+        <section id="rules">
+            <h2 class="section-head">
+                <i class="fa fa-book"></i>
+                <span class="lang-ja">技術解説：カスタムアドレスと KTXC の有効ルール</span>
+                <span class="lang-en">Technical Overview: Vanity Addresses &amp; KTXC Prefix Rules</span>
+            </h2>
+
+            <div class="card">
+                <h3>
+                    <span class="lang-ja">カスタムアドレス（バニティアドレス）とは？</span>
+                    <span class="lang-en">What is a Vanity Address?</span>
+                </h3>
+                <p class="lang-ja">
+                    <span class="inline-code">KFee...</span> や <span class="inline-code">KMine...</span> のように、<strong>先頭に好きな文字列を含む自分だけの KTXC アドレス</strong> のことです。通常の暗号鍵ペアをランダムに高速生成し、指定プレフィックスに一致するものを探し出します。
+                </p>
+                <p class="lang-en">
+                    A vanity address is a custom KTXC address starting with a chosen prefix such as <span class="inline-code">KFee...</span> or <span class="inline-code">KMine...</span>. The tool rapidly generates valid key pairs locally until one matches your pattern.
+                </p>
+                <p class="lang-ja">
+                    文字が長くなるほど試行回数が増えます（目安：<strong>1 文字ごとに約 58 倍</strong>）。<strong>4〜5 文字なら一般的な CPU でも数秒〜数十秒</strong> で見つかります。
+                </p>
+                <p class="lang-en">
+                    Difficulty grows exponentially with length (roughly <strong>58&times; per additional character</strong>). A <strong>4–5 character prefix</strong> typically takes only <strong>a few seconds to under a minute</strong> on a modern CPU.
+                </p>
+
+                <h3>
+                    <span class="lang-ja">KTXC 有効プレフィックスのルール（Base58Check）</span>
+                    <span class="lang-en">Valid KTXC Prefix Rules (Base58Check)</span>
+                </h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">ルール</span><span class="lang-en">Rule</span></th>
+                                <th><span class="lang-ja">内容</span><span class="lang-en">Specification</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong><span class="lang-ja">どの位置にも使えない文字（Base58）</span><span class="lang-en">Forbidden anywhere (Base58)</span></strong></td>
+                                <td>
+                                    <span class="hl-rose mono">0</span> <span class="lang-ja">（ゼロ）</span><span class="lang-en">(zero)</span> &middot;
+                                    <span class="hl-rose mono">O</span> <span class="lang-ja">（大文字オー）</span><span class="lang-en">(capital O)</span> &middot;
+                                    <span class="hl-rose mono">I</span> <span class="lang-ja">（大文字アイ）</span><span class="lang-en">(capital I)</span> &middot;
+                                    <span class="hl-rose mono">l</span> <span class="lang-ja">（小文字エル）</span><span class="lang-en">(lowercase l)</span>
+                                    <span class="lang-ja"> の 4 文字（見間違い防止）</span>
+                                    <span class="lang-en"> (4 characters excluded to avoid visual confusion)</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong><span class="lang-ja">1 文字目</span><span class="lang-en">1st character</span></strong></td>
+                                <td>
+                                    <span class="lang-ja">必ず </span><span class="lang-en">Must be </span>
+                                    <span class="hl-cyan mono">K</span>
+                                    <span class="lang-ja">（Mainnet Pubkey version byte = <span class="inline-code">45</span>）</span>
+                                    <span class="lang-en">(Mainnet Pubkey version byte = <span class="inline-code">45</span>)</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong><span class="lang-ja">2 文字目</span><span class="lang-en">2nd character</span></strong></td>
+                                <td>
+                                    <span class="hl-emerald mono">7 8 9 A B C D E F G H J K L M N P Q R S T U V W</span>
+                                    <br>
+                                    <span class="lang-ja">この 24 文字のみ（<span class="inline-code">1〜6</span>、<span class="inline-code">X〜Z</span>、<strong>小文字 <span class="inline-code">a〜z</span> はすべて不可</strong>）</span>
+                                    <span class="lang-en">Only these 24 characters (<span class="inline-code">1–6</span>, <span class="inline-code">X–Z</span>, and <strong>all lowercase <span class="inline-code">a–z</span> are invalid</strong>)</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong><span class="lang-ja">最小 / 最大アドレス</span><span class="lang-en">Min / Max address</span></strong></td>
+                                <td class="mono" style="font-size:0.81rem;">
+                                    <span class="lang-ja">最小</span><span class="lang-en">Min</span>: <span class="hl-cyan">K7D9JtQxx7rRoWGu6szLpeFQKhbSzYFVEX</span><br>
+                                    <span class="lang-ja">最大</span><span class="lang-en">Max</span>: <span class="hl-cyan">KWYkHziFfJKJcwQz8JKfJmXBxCrPhmqKYr</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong><span class="lang-ja">3 文字目の端の制限</span><span class="lang-en">3rd character boundary</span></strong></td>
+                                <td>
+                                    <span class="inline-code">K7...</span> <span class="lang-ja">は</span><span class="lang-en">starts at</span> <span class="hl-gold mono">K7D</span><span class="lang-ja"> 以降、</span><span class="lang-en">, and </span>
+                                    <span class="inline-code">KW...</span> <span class="lang-ja">は</span><span class="lang-en">ends at</span> <span class="hl-gold mono">KWY</span><span class="lang-ja"> まで</span><span class="lang-en"> max</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>
+                    <span class="lang-ja">よくあるエラーと意味</span>
+                    <span class="lang-en">Common Errors &amp; What They Mean</span>
+                </h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">エラーメッセージ</span><span class="lang-en">Error Message</span></th>
+                                <th><span class="lang-ja">原因と対処</span><span class="lang-en">Cause &amp; Fix</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-rose">Invalid character 'O' in prefix 'KwO'</td>
+                                <td>
+                                    <span class="lang-ja">Base58 で禁止されている 4 文字（<span class="inline-code">0</span>, <span class="inline-code">O</span>, <span class="inline-code">I</span>, <span class="inline-code">l</span>）が含まれています。別の文字に置き換えてください。</span>
+                                    <span class="lang-en">Contains one of the 4 forbidden Base58 characters (<span class="inline-code">0</span>, <span class="inline-code">O</span>, <span class="inline-code">I</span>, <span class="inline-code">l</span>). Replace it with a valid Base58 character.</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-rose">Prefix 'KwRk' not possible</td>
+                                <td>
+                                    <span class="lang-ja">2 文字目が小文字 <span class="inline-code">w</span> など、KTXC のアドレス範囲外です。<span class="inline-code">KWRk</span> のように大文字 <span class="inline-code">W</span> にすれば OK です。</span>
+                                    <span class="lang-en">The 2nd character (such as lowercase <span class="inline-code">w</span>) falls outside the KTXC address range. Changing it to uppercase <span class="inline-code">W</span> (<span class="inline-code">KWRk</span>) works.</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="compare-grid">
+                    <div class="compare-box is-ok">
+                        <div class="compare-title"><i class="fa fa-check-circle"></i> <span class="lang-ja">OK 例</span><span class="lang-en">Valid Examples</span></div>
+                        <div class="chip-list">
+                            <span class="prefix-tag">KFee</span>
+                            <span class="prefix-tag">KMine</span>
+                            <span class="prefix-tag">KKtx</span>
+                            <span class="prefix-tag">KTest</span>
+                            <span class="prefix-tag">KWRk</span>
+                            <span class="prefix-tag">KUKY</span>
+                        </div>
+                        <p class="compare-note">
+                            <span class="lang-ja">すべて <span class="inline-code">K</span> 始まり、2 文字目が <span class="inline-code">7〜W</span>、禁止文字なし。</span>
+                            <span class="lang-en">All start with <span class="inline-code">K</span>, have a valid 2nd char in <span class="inline-code">7–W</span>, and contain no forbidden characters.</span>
+                        </p>
+                    </div>
+                    <div class="compare-box is-ng">
+                        <div class="compare-title"><i class="fa fa-times-circle"></i> <span class="lang-ja">NG 例</span><span class="lang-en">Invalid Examples</span></div>
+                        <div class="chip-list">
+                            <span class="prefix-tag">KwRk</span>
+                            <span class="prefix-tag">K0la</span>
+                            <span class="prefix-tag">KOtx</span>
+                            <span class="prefix-tag">K123</span>
+                        </div>
+                        <p class="compare-note">
+                            <span class="lang-ja"><span class="inline-code">KwRk</span>（2 文字目が小文字）、<span class="inline-code">K0la</span>（<span class="inline-code">0</span> と <span class="inline-code">l</span> が禁止）、<span class="inline-code">KOtx</span>（<span class="inline-code">O</span> が禁止）、<span class="inline-code">K123</span>（2 文字目が <span class="inline-code">1</span>）。</span>
+                            <span class="lang-en"><span class="inline-code">KwRk</span> (lowercase 2nd char), <span class="inline-code">K0la</span> (forbidden <span class="inline-code">0</span> &amp; <span class="inline-code">l</span>), <span class="inline-code">KOtx</span> (forbidden <span class="inline-code">O</span>), <span class="inline-code">K123</span> (invalid 2nd char <span class="inline-code">1</span>).</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Download & Release Info -->
+        <section id="download">
+            <h2 class="section-head">
+                <i class="fa fa-download"></i>
+                <span class="lang-ja">配布ファイルと主な改修点（<span class="mono">kotax-vanitygen v1.0.0</span>）</span>
+                <span class="lang-en">Downloads &amp; Key Changes (<span class="mono">kotax-vanitygen v1.0.0</span>)</span>
+            </h2>
+            <div class="card">
+                <p>
+                    <span class="lang-ja">バージョン表記: </span><span class="lang-en">Version: </span>
+                    <span class="inline-code">kotax-vanitygen v1.0.0 (based on vanitygen++ v2.01)</span> &middot;
+                    <span class="lang-ja">ライセンス: GNU AGPL v3</span><span class="lang-en">License: GNU AGPL v3</span>
+                </p>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">ファイル名</span><span class="lang-en">Asset</span></th>
+                                <th><span class="lang-ja">対象環境</span><span class="lang-en">Platform</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">kotax-vanitygen-v1.0.0-linux-x64.tar.gz</td>
+                                <td>Ubuntu 22.04 / 24.04 (Linux x64)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">kotax-vanitygen-v1.0.0-win64.zip</td>
+                                <td><span class="lang-ja">Windows x64（必要 DLL 同梱）</span><span class="lang-en">Windows x64 (required DLLs bundled)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">kotax-vanitygen-v1.0.0-macos-arm64.tar.gz</td>
+                                <td>macOS Apple Silicon (arm64)</td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-gold">SHA256SUMS.txt</td>
+                                <td><span class="lang-ja">チェックサム検証用</span><span class="lang-en">SHA-256 verification checksums</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>
+                    <span class="lang-ja">upstream（<span class="mono">vanitygen-plusplus</span>）からの主な改修点</span>
+                    <span class="lang-en">Key Improvements over Upstream <span class="mono">vanitygen-plusplus</span></span>
+                </h3>
+                <ul class="lang-ja">
+                    <li><span class="inline-code">base58prefix.txt</span> に <span class="inline-code">KTXC,KotaX Core,K,45,173</span> を追加（<span class="inline-code">-C KTXC</span> 対応）</li>
+                    <li><strong><span class="inline-code">-D</span> オプション</strong> を追加（BIP-380 の 8 文字チェックサムを自動計算し、<span class="inline-code">importdescriptors</span> コマンドを 1 発出力）</li>
+                    <li><span class="inline-code">-1</span> / <span class="inline-code">-a 1</span> がマルチスレッド環境でもちょうど 1 件出力して正常終了（<span class="inline-code">exit 0</span>）</li>
+                    <li>終了時のマルチスレッド segfault バグ修正（<span class="inline-code">pthread_join</span> 追加）</li>
+                    <li>出力ごとの空行区切りで見やすく整理</li>
+                </ul>
+                <ul class="lang-en">
+                    <li>Added <span class="inline-code">KTXC,KotaX Core,K,45,173</span> to <span class="inline-code">base58prefix.txt</span> (<span class="inline-code">-C KTXC</span> support)</li>
+                    <li>Added the <strong><span class="inline-code">-D</span> flag</strong> to compute the 8-char BIP-380 checksum locally and print a ready-to-paste <span class="inline-code">importdescriptors</span> command</li>
+                    <li>Fixed <span class="inline-code">-1</span> / <span class="inline-code">-a 1</span> under multi-threading to output exactly 1 result and exit cleanly (<span class="inline-code">exit 0</span>)</li>
+                    <li>Fixed shutdown segfault under multi-threading (added <span class="inline-code">pthread_join</span>)</li>
+                    <li>Added blank-line separators between generated entries for readability</li>
+                </ul>
+
+                <div class="cta-row">
+                    <a class="btn btn-primary" href="https://github.com/ukkeyHG/kotax-vanitygen/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-tag"></i> Releases v1.0.0
+                    </a>
+                    <a class="btn btn-secondary" href="https://github.com/ukkeyHG/kotax-vanitygen" target="_blank" rel="noopener noreferrer">
+                        <i class="fa fa-github"></i> <span class="lang-ja">ソースコード</span><span class="lang-en">Source Code</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Usage Commands -->
+        <section id="usage">
+            <h2 class="section-head">
+                <i class="fa fa-terminal"></i>
+                <span class="lang-ja">使い方（コピペ用コマンド）</span>
+                <span class="lang-en">Usage (Copy &amp; Paste Commands)</span>
+            </h2>
+            <div class="card">
+                <div class="callout warn" style="margin-top:0; margin-bottom:16px;">
+                    <i class="fa fa-exclamation-circle"></i>
+                    <div>
+                        <span class="lang-ja"><strong>重要：</strong><span class="inline-code">-C KTXC</span> を使うときは、実行フォルダに <strong><span class="inline-code">base58prefix.txt</span></strong> を置いた状態で実行してください。</span>
+                        <span class="lang-en"><strong>Important:</strong> Keep <strong><span class="inline-code">base58prefix.txt</span></strong> in your working directory when running with <span class="inline-code">-C KTXC</span>.</span>
+                    </div>
+                </div>
+
+                <h3>Windows（PowerShell / <span class="lang-ja">コマンドプロンプト</span><span class="lang-en">Command Prompt</span>）</h3>
+                <div class="code-box">
+                    <code id="cmd-win">.\kotax-vanitygen.exe -C KTXC -D -1 KFee</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-win">Copy</button>
+                </div>
+
+                <h3>Linux / macOS</h3>
+                <div class="code-box">
+                    <code id="cmd-unix">chmod +x kotax-vanitygen
+./kotax-vanitygen -C KTXC -D -1 KFee</code>
+                    <button type="button" class="copy-btn" data-copy-target="cmd-unix">Copy</button>
+                </div>
+
+                <h3><span class="lang-ja">主なオプション</span><span class="lang-en">Common Options</span></h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th><span class="lang-ja">オプション</span><span class="lang-en">Flag</span></th>
+                                <th><span class="lang-ja">説明</span><span class="lang-en">Description</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="mono hl-cyan">-C KTXC</td>
+                                <td><span class="lang-ja">KotaX Core（<span class="inline-code">K</span>, <span class="inline-code">45</span>, <span class="inline-code">173</span>）を指定</span><span class="lang-en">Select KotaX Core (<span class="inline-code">K</span>, <span class="inline-code">45</span>, <span class="inline-code">173</span>)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">-D</td>
+                                <td><span class="lang-ja">Qt コンソールにそのまま貼れる <span class="inline-code">importdescriptors</span> コマンドを自動出力</span><span class="lang-en">Print a ready-to-paste <span class="inline-code">importdescriptors</span> command for Qt Console</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">-1</td>
+                                <td><span class="lang-ja">1 件見つかったら停止して終了</span><span class="lang-en">Stop and exit after finding 1 matching address</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">-i</td>
+                                <td><span class="lang-ja">大文字・小文字を区別しない（検索が速くなる）</span><span class="lang-en">Case-insensitive search (faster)</span></td>
+                            </tr>
+                            <tr>
+                                <td class="mono hl-cyan">-a &lt;N&gt;</td>
+                                <td><span class="lang-ja">指定した件数だけ生成して停止</span><span class="lang-en">Generate exactly N matches and exit</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3><span class="lang-ja">出力イメージ（ダミー）</span><span class="lang-en">Example Output (Dummy Placeholder)</span></h3>
+                <div class="code-box">
+                    <code>KTXC Pattern: KFee
+KTXC Address: KFeeXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+KTXC Privkey: 6XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+KTXC Import: importdescriptors '[{"desc":"pkh(6XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX)#xxxxxxxx","timestamp":"now","label":""}]'</code>
+                </div>
+                <p class="text-muted">
+                    <span class="lang-ja">※ 上記はダミー表示です。実際の出力の <span class="inline-code">Privkey</span> と <span class="inline-code">importdescriptors</span> は厳重に保管してください。</span>
+                    <span class="lang-en">* Shown with dummy placeholders. Store your real <span class="inline-code">Privkey</span> and <span class="inline-code">importdescriptors</span> line strictly in private.</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- Qt Import Guide -->
+        <section id="import">
+            <h2 class="section-head">
+                <i class="fa fa-key"></i>
+                <span class="lang-ja">KotaX Core Qt への取り込み手順（1 発コピペ）</span>
+                <span class="lang-en">Importing into KotaX Core Qt (1-Step Paste)</span>
+            </h2>
+            <div class="card">
+                <div class="step-grid">
+                    <div class="step-card">
+                        <div class="step-num">1</div>
+                        <h4><span class="lang-ja">Qt コンソールを開く</span><span class="lang-en">Open Qt Console</span></h4>
+                        <p>
+                            <span class="lang-ja"><strong>KotaX Core Qt</strong> を開き、メニューから <strong>ウィンドウ &rarr; コンソール</strong> を開きます。</span>
+                            <span class="lang-en">Open <strong>KotaX Core Qt</strong>, then go to <strong>Window &rarr; Console</strong>.</span>
+                        </p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">2</div>
+                        <h4><span class="lang-ja">コマンドを貼り付けて実行</span><span class="lang-en">Paste &amp; Run</span></h4>
+                        <p>
+                            <span class="lang-ja">出力された <span class="inline-code">importdescriptors '[...]'</span> の行をそのまま貼り付けて Enter（任意で <span class="inline-code">"label":"my-vanity"</span> 等に変更可能）。</span>
+                            <span class="lang-en">Paste the generated <span class="inline-code">importdescriptors '[...]'</span> line and press Enter (optionally edit <span class="inline-code">"label":"my-vanity"</span>).</span>
+                        </p>
+                    </div>
+                    <div class="step-card">
+                        <div class="step-num">3</div>
+                        <h4><span class="lang-ja">成功応答を確認</span><span class="lang-en">Verify Success</span></h4>
+                        <p>
+                            <span class="lang-ja">以下のように <span class="inline-code">"success": true</span> が返れば取り込み完了です。</span>
+                            <span class="lang-en">If the console returns <span class="inline-code">"success": true</span> as shown below, the import succeeded.</span>
+                        </p>
+                    </div>
+                </div>
+
+                <h3><span class="lang-ja">成功時の戻り値</span><span class="lang-en">Expected Response</span></h3>
+                <div class="code-box">
+                    <code>[
+  {
+    "success": true
+  }
+]</code>
+                </div>
+
+                <div class="callout">
+                    <i class="fa fa-lightbulb-o"></i>
+                    <div>
+                        <p style="margin-bottom:6px; color:var(--text-bright);">
+                            <strong>
+                                <span class="lang-ja">豆知識：なぜ <span class="inline-code">importprivkey</span> だとエラーになるの？</span>
+                                <span class="lang-en">Why does <span class="inline-code">importprivkey</span> fail?</span>
+                            </strong>
+                        </p>
+                        <ul style="margin:0; padding-left:18px; color:var(--text-primary); font-size:0.86rem;">
+                            <li class="lang-ja">KotaX Core（Dash Core <span class="inline-code">v24.0.7</span> ベース）の新規ウォレットは <strong>Descriptor ウォレット</strong> のため、旧式の <span class="inline-code">importprivkey</span> は <span class="inline-code">Only legacy wallets are supported by this command (code -4)</span> になります。</li>
+                            <li class="lang-en">New wallets in KotaX Core (based on Dash Core <span class="inline-code">v24.0.7</span>) are <strong>Descriptor wallets</strong>, so legacy <span class="inline-code">importprivkey</span> fails with <span class="inline-code">Only legacy wallets are supported by this command (code -4)</span>.</li>
+                            <li class="lang-ja">また手動で <span class="inline-code">getdescriptorinfo "pkh(&lt;あなたのWIF秘密鍵&gt;)"</span> を実行すると、返り値の <span class="inline-code">"descriptor"</span> 欄が安全のため <strong>公開鍵</strong> に変換されてしまうトラップがあります。</li>
+                            <li class="lang-en">If you manually run <span class="inline-code">getdescriptorinfo "pkh(&lt;YOUR_WIF_PRIVATE_KEY&gt;)"</span>, its returned <span class="inline-code">"descriptor"</span> field converts your key into a <strong>public key</strong> for safety, which catches many users off guard.</li>
+                            <li class="lang-ja"><span class="inline-code">kotax-vanitygen -D</span> は <strong>BIP-380 の 8 文字チェックサム</strong> をローカル計算し、<span class="inline-code">pkh(&lt;元のWIF&gt;)#&lt;checksum&gt;</span> の完成コマンドを直接出力するため、この手間とミスをゼロにできます。</li>
+                            <li class="lang-en"><span class="inline-code">kotax-vanitygen -D</span> computes the <strong>8-character BIP-380 checksum</strong> locally and emits the complete <span class="inline-code">pkh(&lt;ORIGINAL_WIF&gt;)#&lt;checksum&gt;</span> command directly, eliminating both manual steps and mistakes.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Related Links -->
+        <section id="related">
+            <h2 class="section-head">
+                <i class="fa fa-link"></i>
+                <span class="lang-ja">関連ページ・リポジトリ</span>
+                <span class="lang-en">Related Pages &amp; Repositories</span>
+            </h2>
+            <div class="link-grid">
+                <a class="link-card" href="./wallet.html">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-mobile" style="color:var(--accent-emerald); margin-right:6px;"></i><span class="lang-ja">PWA ウォレット</span><span class="lang-en">PWA Wallet</span></div>
+                        <div class="link-card-sub"><span class="lang-ja">非カストディアル Web ウォレット解説</span><span class="lang-en">Non-Custodial Browser Wallet</span></div>
+                    </div>
+                    <i class="fa fa-arrow-right" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="./tech.html">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-cogs" style="color:var(--accent-cyan); margin-right:6px;"></i><span class="lang-ja">技術解説</span><span class="lang-en">Tech Deep Dive</span></div>
+                        <div class="link-card-sub"><span class="lang-ja">GhostRider / DGW v3 / 30 分救済ルール</span><span class="lang-en">GhostRider / DGW v3 / Rescue Rule</span></div>
+                    </div>
+                    <i class="fa fa-arrow-right" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="./masternode.html">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-server" style="color:var(--accent-gold); margin-right:6px;"></i><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></div>
+                        <div class="link-card-sub"><span class="lang-ja">Regular MN / Evo Node 構築手順</span><span class="lang-en">Regular MN &amp; Evo Node Setup</span></div>
+                    </div>
+                    <i class="fa fa-arrow-right" style="color:var(--text-muted);"></i>
+                </a>
+                <a class="link-card" href="https://github.com/ukkeyHG/kotax-vanitygen" target="_blank" rel="noopener noreferrer">
+                    <div>
+                        <div class="link-card-title"><i class="fa fa-github" style="color:var(--accent-purple); margin-right:6px;"></i>kotax-vanitygen</div>
+                        <div class="link-card-sub">v1.0.0 &middot; GNU AGPL v3</div>
+                    </div>
+                    <i class="fa fa-external-link" style="color:var(--text-muted);"></i>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div>
+            <strong>KotaX Core (KTXC)</strong> &mdash;
+            <a href="./index.html"><span class="lang-ja">トップ</span><span class="lang-en">Home</span></a> &middot;
+            <a href="./wallet.html"><span class="lang-ja">PWA ウォレット</span><span class="lang-en">PWA Wallet</span></a> &middot;
+            <a href="./vanity.html"><span class="lang-ja">カスタムアドレス</span><span class="lang-en">Vanity</span></a> &middot;
+            <a href="./masternode.html"><span class="lang-ja">MN ガイド</span><span class="lang-en">MN Guide</span></a> &middot;
+            <a href="./instantsend.html">InstantSend</a> &middot;
+            <a href="./coinjoin.html">CoinJoin</a> &middot;
+            <a href="./tech.html"><span class="lang-ja">技術解説</span><span class="lang-en">Tech</span></a> &middot;
+            <a href="./vs-bitcoin.html"><span class="lang-ja">BTC 比較</span><span class="lang-en">vs BTC</span></a> &middot;
+            <a href="./glossary.html"><span class="lang-ja">用語集</span><span class="lang-en">Glossary</span></a> &middot;
+            <a href="https://pool.ukkey3.space/" target="_blank" rel="noopener noreferrer">Pool</a> &middot;
+            <a href="https://explorer.ukkey3.space/kotax" target="_blank" rel="noopener noreferrer">Explorer</a> &middot;
+            <a href="https://github.com/ukkeyHG" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <div class="text-muted">
+            Based on Dash Core v24.0.7 &middot; GhostRider PoW &middot; Open Source Blockchain Project
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var saved = null;
+            try { saved = localStorage.getItem('kotax_lang'); } catch (e) {}
+            var defaultLang = saved === 'en' || saved === 'ja'
+                ? saved
+                : ((navigator.language || '').toLowerCase().indexOf('ja') === 0 ? 'ja' : 'en');
+
+            function currentLang() {
+                return root.getAttribute('data-lang') === 'en' ? 'en' : 'ja';
+            }
+
+            // Copy buttons
+            document.querySelectorAll('[data-copy-target]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var el = document.getElementById(btn.getAttribute('data-copy-target'));
+                    if (!el) return;
+                    var text = el.textContent.trim();
+                    var done = function () {
+                        var orig = btn.textContent;
+                        btn.textContent = 'Copied!';
+                        setTimeout(function () { btn.textContent = orig; }, 1400);
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(text).then(done).catch(done);
+                    } else {
+                        done();
+                    }
+                });
+            });
+
+            // KTXC Prefix Pre-Checker (pure local JS, zero network)
+            var BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+            var FORBIDDEN = { '0': true, 'O': true, 'I': true, 'l': true };
+            var VALID_SECOND = '789ABCDEFGHJKLMNPQRSTUVW';
+            var MIN_ADDR = 'K7D9JtQxx7rRoWGu6szLpeFQKhbSzYFVEX';
+            var MAX_ADDR = 'KWYkHziFfJKJcwQz8JKfJmXBxCrPhmqKYr';
+
+            var inputEl = document.getElementById('prefix-input');
+            var clearBtn = document.getElementById('prefix-clear');
+            var resultEl = document.getElementById('checker-result');
+            var statusTitleEl = document.getElementById('checker-status-title');
+            var checksEl = document.getElementById('checker-checks');
+            var detailEl = document.getElementById('checker-detail');
+            var cmdBlockEl = document.getElementById('checker-cmd-block');
+            var genWinEl = document.getElementById('gen-cmd-win');
+            var genUnixEl = document.getElementById('gen-cmd-unix');
+
+            function compareBase58Prefix(prefix, bound) {
+                var len = Math.min(prefix.length, bound.length);
+                for (var i = 0; i < len; i++) {
+                    var a = BASE58.indexOf(prefix.charAt(i));
+                    var b = BASE58.indexOf(bound.charAt(i));
+                    if (a < b) return -1;
+                    if (a > b) return 1;
+                }
+                return 0;
+            }
+
+            function addCheck(kind, icon, text) {
+                var li = document.createElement('li');
+                li.className = kind;
+                var ic = document.createElement('i');
+                ic.className = 'fa ' + icon;
+                var span = document.createElement('span');
+                span.textContent = text;
+                li.appendChild(ic);
+                li.appendChild(span);
+                checksEl.appendChild(li);
+            }
+
+            function evaluatePrefix(raw) {
+                var lang = currentLang();
+                var isJa = lang === 'ja';
+                var p = (raw || '').trim();
+
+                checksEl.textContent = '';
+                detailEl.textContent = '';
+                cmdBlockEl.style.display = 'none';
+                inputEl.classList.remove('is-ok', 'is-warn', 'is-error');
+                resultEl.classList.remove('status-ok', 'status-warn', 'status-error', 'status-idle');
+
+                if (!p) {
+                    resultEl.classList.add('status-idle');
+                    statusTitleEl.textContent = isJa
+                        ? 'プレフィックスを入力してください（例: KFee）'
+                        : 'Enter a prefix to check (e.g. KFee)';
+                    return;
+                }
+
+                var hasError = false;
+                var hints = [];
+
+                // Length check
+                var lenOk = p.length <= 34;
+                if (!lenOk) {
+                    hasError = true;
+                    addCheck('ng', 'fa-times-circle',
+                        isJa ? '長さ上限（34 文字以内）を超えています: ' + p.length + ' 文字' : 'Exceeds max KTXC address length (34 chars): ' + p.length);
+                }
+
+                // Forbidden & non-Base58 check
+                var forbiddenFound = [];
+                var nonBase58Found = [];
+                for (var i = 0; i < p.length; i++) {
+                    var ch = p.charAt(i);
+                    if (FORBIDDEN[ch]) {
+                        if (forbiddenFound.indexOf(ch) === -1) forbiddenFound.push(ch);
+                    } else if (BASE58.indexOf(ch) === -1) {
+                        if (nonBase58Found.indexOf(ch) === -1) nonBase58Found.push(ch);
+                    }
+                }
+
+                if (forbiddenFound.length > 0) {
+                    hasError = true;
+                    addCheck('ng', 'fa-times-circle',
+                        isJa
+                            ? 'Base58 禁止文字が含まれています: ' + forbiddenFound.join(', ')
+                            : 'Contains forbidden Base58 char(s): ' + forbiddenFound.join(', '));
+                } else if (nonBase58Found.length > 0) {
+                    hasError = true;
+                    addCheck('ng', 'fa-times-circle',
+                        isJa
+                            ? '使用できない文字が含まれています: ' + nonBase58Found.join(', ')
+                            : 'Contains invalid non-Base58 char(s): ' + nonBase58Found.join(', '));
+                } else {
+                    addCheck('ok', 'fa-check-circle',
+                        isJa ? '禁止文字（0 / O / I / l）なし' : 'No forbidden chars (0 / O / I / l)');
+                }
+
+                // 1st char check
+                var first = p.charAt(0);
+                var firstOk = first === 'K';
+                if (firstOk) {
+                    addCheck('ok', 'fa-check-circle',
+                        isJa ? '1 文字目: K（Mainnet OK）' : '1st char: K (Mainnet OK)');
+                } else {
+                    hasError = true;
+                    addCheck('ng', 'fa-times-circle',
+                        isJa
+                            ? '1 文字目は必ず大文字 K である必要があります（現在: ' + first + '）'
+                            : '1st char must be uppercase K (got: ' + first + ')');
+                }
+
+                // 2nd char check
+                if (p.length >= 2) {
+                    var second = p.charAt(1);
+                    if (VALID_SECOND.indexOf(second) !== -1) {
+                        addCheck('ok', 'fa-check-circle',
+                            isJa ? '2 文字目: ' + second + '（7〜W の範囲内）' : '2nd char: ' + second + ' (within 7–W)');
+                    } else {
+                        hasError = true;
+                        var upper = second.toUpperCase();
+                        var suggest = VALID_SECOND.indexOf(upper) !== -1 ? upper : '';
+                        addCheck('ng', 'fa-times-circle',
+                            isJa
+                                ? '2 文字目 "' + second + '" は範囲外（7〜W のみ可）'
+                                : '2nd char "' + second + '" is out of range (only 7–W allowed)');
+                        if (suggest) {
+                            hints.push(isJa
+                                ? 'ヒント: 2 文字目を大文字 "' + suggest + '" にすると ' + ('K' + suggest + p.slice(2)) + ' になります。'
+                                : 'Hint: Change the 2nd char to uppercase "' + suggest + '" → ' + ('K' + suggest + p.slice(2)) + '.');
+                        }
+                    }
+                } else {
+                    addCheck('info', 'fa-info-circle',
+                        isJa ? '2 文字目: 未入力（7〜W を指定可能）' : '2nd char: not entered (choose 7–W)');
+                }
+
+                // Boundary check (K7D... to KWY...)
+                var canCheckBound = firstOk && p.length >= 3 && forbiddenFound.length === 0 && nonBase58Found.length === 0 &&
+                    VALID_SECOND.indexOf(p.charAt(1)) !== -1;
+                if (canCheckBound) {
+                    var cmpMin = compareBase58Prefix(p, MIN_ADDR);
+                    var cmpMax = compareBase58Prefix(p, MAX_ADDR);
+                    if (cmpMin < 0) {
+                        hasError = true;
+                        addCheck('ng', 'fa-times-circle',
+                            isJa
+                                ? '下限範囲外（K7D... 以降のみ有効）'
+                                : 'Below minimum range (must be K7D... or higher)');
+                        hints.push(isJa
+                            ? 'KTXC の最小アドレスは ' + MIN_ADDR + ' です。'
+                            : 'Minimum valid KTXC address is ' + MIN_ADDR + '.');
+                    } else if (cmpMax > 0) {
+                        hasError = true;
+                        addCheck('ng', 'fa-times-circle',
+                            isJa
+                                ? '上限範囲外（KWY... まで有効）'
+                                : 'Above maximum range (must be KWY... or lower)');
+                        hints.push(isJa
+                            ? 'KTXC の最大アドレスは ' + MAX_ADDR + ' です。'
+                            : 'Maximum valid KTXC address is ' + MAX_ADDR + '.');
+                    } else {
+                        addCheck('ok', 'fa-check-circle',
+                            isJa ? '端の範囲チェック: K7D〜KWY 内' : 'Boundary check: within K7D–KWY');
+                    }
+                }
+
+                if (hasError) {
+                    resultEl.classList.add('status-error');
+                    inputEl.classList.add('is-error');
+                    statusTitleEl.textContent = isJa
+                        ? 'NG: "' + p + '" は KTXC プレフィックスとして生成できません'
+                        : 'NG: "' + p + '" is not a valid KTXC prefix';
+                    detailEl.textContent = hints.join(' ');
+                    return;
+                }
+
+                // Estimate note
+                var isLong = p.length >= 6;
+                if (isLong) {
+                    resultEl.classList.add('status-warn');
+                    inputEl.classList.add('is-warn');
+                    statusTitleEl.textContent = isJa
+                        ? 'OK（ただし長め）: "' + p + '" は生成可能ですが時間がかかります'
+                        : 'OK (long prefix): "' + p + '" is valid, but may take a long time';
+                    detailEl.textContent = isJa
+                        ? '目安として 1 文字ごとに約 58 倍の計算量になります（4〜5 文字なら CPU でも数秒〜数十秒が目安）。'
+                        : 'Difficulty grows ~58x per extra character (4–5 chars usually take seconds to under a minute on CPU).';
+                } else {
+                    resultEl.classList.add('status-ok');
+                    inputEl.classList.add('is-ok');
+                    statusTitleEl.textContent = isJa
+                        ? 'OK: "' + p + '" は KTXC プレフィックスとして有効です！'
+                        : 'OK: "' + p + '" is a valid KTXC prefix!';
+                    detailEl.textContent = isJa
+                        ? 'base58prefix.txt を同じフォルダに置いた状態で、以下のコマンドをコピペして実行してください。'
+                        : 'With base58prefix.txt in the same folder, copy and run the command below.';
+                }
+
+                genWinEl.textContent = '.\\kotax-vanitygen.exe -C KTXC -D -1 ' + p;
+                genUnixEl.textContent = './kotax-vanitygen -C KTXC -D -1 ' + p;
+                cmdBlockEl.style.display = 'block';
+            }
+
+            function setLang(lang) {
+                root.setAttribute('data-lang', lang);
+                root.setAttribute('lang', lang);
+                document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-set-lang') === lang);
+                });
+                try { localStorage.setItem('kotax_lang', lang); } catch (e) {}
+                evaluatePrefix(inputEl.value);
+            }
+
+            setLang(defaultLang);
+            document.querySelectorAll('[data-set-lang]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setLang(btn.getAttribute('data-set-lang'));
+                });
+            });
+
+            inputEl.addEventListener('input', function () {
+                evaluatePrefix(inputEl.value);
+            });
+
+            clearBtn.addEventListener('click', function () {
+                inputEl.value = '';
+                inputEl.focus();
+                evaluatePrefix('');
+            });
+
+            document.querySelectorAll('[data-sample]').forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    inputEl.value = chip.getAttribute('data-sample');
+                    evaluatePrefix(inputEl.value);
+                });
+            });
+        })();
+    </script>
+</body>
+</html>
